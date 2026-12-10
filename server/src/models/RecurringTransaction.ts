@@ -21,7 +21,7 @@ export interface IRecurringTransaction extends Document {
 
 const RecurringTransactionSchema = new Schema<IRecurringTransaction>(
   {
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true, immutable: true },
     type: { type: String, enum: ['expense', 'income'], required: true },
     amount: { type: Number, required: true, min: 0 },
     categoryId: { type: Schema.Types.ObjectId, ref: 'ExpenseCategory', required: true },

@@ -3,10 +3,12 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
+import mongoose from 'mongoose';
 
 import { env } from './config/env';
 import { connectDB } from './config/db';
 import { errorHandler, notFound } from './middleware/errorHandler';
+import { startKeepAwake } from './services/keepAwake.service';
 
 import authRoutes from './routes/auth.routes';
 import habitRoutes from './routes/habit.routes';
@@ -60,9 +62,16 @@ if (env.NODE_ENV === 'development') {
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-// Health check
+// Health check — also the target of the keep-awake ping. Reports 503 when the
+// database is unreachable so Render's health check can see it.
 app.get('/health', (_, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+  const dbUp = mongoose.connection.readyState === 1;
+  res.status(dbUp ? 200 : 503).json({
+    status: dbUp ? 'ok' : 'degraded',
+    db: dbUp ? 'up' : 'down',
+    uptime: Math.round(process.uptime()),
+    timestamp: new Date().toISOString(),
+  });
 });
 
 // API Routes
@@ -73,7 +82,7 @@ app.use('/api/goals', goalRoutes);
 app.use('/api/finance', financeRoutes);
 app.use('/api/trips', tripRoutes);
 app.use('/api/analytics', analyticsRoutes);
-app.use('/api/export', exportRoutes);
+app.use('/api/data', exportRoutes); // /api/data/export, /api/data/import
 app.use('/api/swot', swotRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/targets', targetRoutes);
@@ -92,6 +101,7 @@ const start = async () => {
   app.listen(PORT, () => {
     console.log(`🚀 TickMark server running on http://localhost:${PORT}`);
     console.log(`📡 Environment: ${env.NODE_ENV}`);
+    startKeepAwake();
   });
 };
 

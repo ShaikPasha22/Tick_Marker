@@ -30,7 +30,7 @@ export interface ITarget extends Document {
 
 const TargetSchema = new Schema<ITarget>(
   {
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true, immutable: true },
     title: { type: String, required: true, trim: true },
     description: { type: String, trim: true, default: '' },
     notes: { type: String, trim: true, default: '' },

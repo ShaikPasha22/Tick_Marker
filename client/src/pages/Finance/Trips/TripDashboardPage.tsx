@@ -10,6 +10,7 @@ import {
 
 import { format } from 'date-fns';
 import { tripApi } from '../../../api/trip';
+import { invalidateFinanceQueries } from '../../../api/finance';
 import AddTripExpenseModal from '../../../components/finance/trips/AddTripExpenseModal';
 import TripTransactionCard from '../../../components/finance/trips/TripTransactionCard';
 import { useTripExpenses } from '../../../hooks/useTripExpenses';
@@ -52,6 +53,7 @@ export default function TripDashboardPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tripDashboard', tripId] });
       queryClient.invalidateQueries({ queryKey: ['tripExpenses', tripId] });
+      invalidateFinanceQueries(queryClient);
       toast.success('Expense deleted');
     },
     onError: () => toast.error('Failed to delete expense')

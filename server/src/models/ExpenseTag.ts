@@ -11,7 +11,7 @@ export interface IExpenseTag extends Document {
 
 const ExpenseTagSchema = new Schema<IExpenseTag>(
   {
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true, immutable: true },
     name: { type: String, required: true, trim: true },
     color: { type: String, default: '#6366f1' },
     usageCount: { type: Number, default: 0 },

@@ -12,7 +12,7 @@ export interface IJournalEntry extends Document {
 
 const JournalEntrySchema = new Schema<IJournalEntry>(
   {
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true, immutable: true },
     date: { type: Date, required: true },
     mood: { type: Number, min: 1, max: 5 },
     energy: { type: Number, min: 1, max: 5 },

@@ -15,7 +15,7 @@ export interface ITripCategory extends Document {
 const tripCategorySchema = new Schema(
   {
     tripId: { type: Schema.Types.ObjectId, ref: 'Trip', required: true, index: true },
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true, immutable: true },
     name: { type: String, required: true, trim: true },
     budget: { type: Number, min: 0 },
     icon: { type: String, required: true },

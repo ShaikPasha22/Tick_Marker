@@ -26,7 +26,7 @@ const CategoryBudgetSchema = new Schema<ICategoryBudget>(
 
 const BudgetSchema = new Schema<IBudget>(
   {
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true, immutable: true },
     year: { type: Number, required: true },
     month: { type: Number, required: true, min: 1, max: 12 },
     overall: { type: Number, default: 0, min: 0 },

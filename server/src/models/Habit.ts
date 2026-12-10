@@ -91,7 +91,7 @@ const ReminderSchema = new Schema<IReminder>(
 
 const HabitSchema = new Schema<IHabit>(
   {
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true, immutable: true },
     name: { type: String, required: true, trim: true },
     description: { type: String, trim: true },
     category: { type: String, default: 'Other' },

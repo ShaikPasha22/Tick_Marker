@@ -125,6 +125,7 @@ flowchart TB
 
 ```text
 tickmark/
+├── agent/                  # Python (FastAPI + LangChain) voice-assistant service — optional
 ├── client/                 # React frontend workspace
 │   ├── src/
 │   │   ├── api/            # Axios instances and API call definitions
@@ -177,10 +178,8 @@ The flow of data generally follows this path:
 git clone <repo>
 cd tickmark
 
-# Install dependencies for both client and server
+# Installs client and server together (npm workspaces)
 npm install
-cd client && npm install
-cd ../server && npm install
 ```
 
 ### 2. Configure Backend
@@ -219,12 +218,34 @@ npm run dev
 
 ## Environment Configuration
 
-Key environment variables in `server/.env`:
-- `MONGO_URI`: Connection string for MongoDB.
-- `JWT_SECRET`: Secret key for signing tokens.
+Key environment variables in `server/.env` (full list in `server/.env.example`):
+- `MONGO_URI`: Connection string for MongoDB. If it can't connect in local dev, the server falls back to a throwaway in-memory database seeded with a demo account.
+- `JWT_SECRET`: Secret key for signing tokens (16+ characters).
 - `PORT`: Backend port (default 5000).
-- `CLIENT_URL`: Allowed CORS origin (default http://localhost:5173).
-- `OPENROUTER_API_KEY`: API key for AI integrations.
+- `CLIENT_URL`: Allowed CORS origin and base of password-reset links (default http://localhost:5173).
+- `NODE_ENV`: Set to `production` when deployed.
+- `EMAIL_*`: SMTP settings for password-reset emails.
+
+Client (`client/.env.example`):
+- `VITE_AGENT_URL`: URL of the voice-assistant service. Unset in production → the assistant button is hidden.
+
+Agent (`agent/`, read from `server/.env` locally):
+- `OPENROUTER_API_KEY`: LLM key for the voice assistant.
+- `NODE_API_URL`: The server's `/api` base URL.
+
+## Deployment
+
+| Part | Host | Notes |
+|------|------|-------|
+| Client | Vercel | Uses `vercel.json` at the repo root: builds `client/`, rewrites `/api/*` to the Render server, everything else to `index.html`. |
+| Server | Render (web service) | Builds the TypeScript (`npm run build` in `server/`) and runs `npm start`. Set the health check path to `/health`. |
+| Database | MongoDB Atlas | Allow Render's outbound IPs (or `0.0.0.0/0`) in Atlas network access. |
+
+**Render settings to double-check:** `NODE_ENV=production`, `MONGO_URI`, `JWT_SECRET`, `CLIENT_URL` (your Vercel URL), and the `EMAIL_*` values.
+
+**Keeping the server awake.** Render's free tier stops a service after 15 minutes without traffic, and the next visitor waits about a minute for it to boot. The server prevents this by calling its own public `/health` URL every 10 minutes (`server/src/services/keepAwake.service.ts`). This only runs on Render, because it uses the `RENDER_EXTERNAL_URL` variable that Render sets automatically. On a paid Render instance this is unnecessary and the file can be deleted. Render's free tier allows 750 instance-hours a month, which covers one always-on service but not two.
+
+`server/dist` and `client/dist` are build output and are not committed; both hosts build from source.
 
 ## Development Workflow
 1. **Adding a Feature:** 

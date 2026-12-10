@@ -31,9 +31,19 @@ export const getHabits = async (req: AuthRequest, res: Response, next: NextFunct
   }
 };
 
+// A habit may only link to a goal its own user owns.
+const assertOwnGoal = async (goalId: unknown, userId: string | undefined): Promise<void> => {
+  if (!goalId) return;
+  if (!Types.ObjectId.isValid(String(goalId))) throw createError('Invalid goalId', 400);
+  const { Goal } = await import('../models/Goal');
+  const owns = await Goal.exists({ _id: goalId, userId });
+  if (!owns) throw createError('Goal not found', 404);
+};
+
 // POST /api/habits
 export const createHabit = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
+    await assertOwnGoal(req.body.goalId, req.userId);
     const habit = new Habit({ ...req.body, userId: req.userId });
     await habit.save();
     res.status(201).json({ habit });
@@ -58,6 +68,7 @@ export const updateHabit = async (req: AuthRequest, res: Response, next: NextFun
   try {
     // Do not allow userId to be changed
     const { userId, ...updateData } = req.body;
+    await assertOwnGoal(updateData.goalId, req.userId);
 
     const habit = await Habit.findOneAndUpdate(
       { _id: req.params.id, userId: req.userId },

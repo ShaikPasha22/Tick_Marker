@@ -3,6 +3,7 @@ import { Sun, Moon, Monitor, Mic } from 'lucide-react';
 import { useUIStore } from '../../store/uiStore';
 import { useAuthStore } from '../../store/authStore';
 import { useCommandStore } from '../../store/useCommandStore';
+import { isAgentAvailable } from '../../api/command';
 import type { Theme } from '../../types';
 
 const PAGE_TITLES: Record<string, string> = {
@@ -53,15 +54,17 @@ export default function Header() {
 
       {/* Actions */}
       <div className="flex items-center gap-2">
-        {/* Voice Assistant Toggle */}
-        <button
-          onClick={openAssistant}
-          title="Voice Assistant"
-          className="p-2 rounded-xl hover:bg-surface-100 dark:hover:bg-surface-800 transition-colors touch-target flex items-center justify-center bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400"
-          aria-label="Open Voice Assistant"
-        >
-          <Mic size={18} />
-        </button>
+        {/* Voice Assistant Toggle — hidden until the agent service is configured */}
+        {isAgentAvailable && (
+          <button
+            onClick={openAssistant}
+            title="Voice Assistant"
+            className="p-2 rounded-xl hover:bg-surface-100 dark:hover:bg-surface-800 transition-colors touch-target flex items-center justify-center bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400"
+            aria-label="Open Voice Assistant"
+          >
+            <Mic size={18} />
+          </button>
+        )}
 
         {/* XP display */}
         {user?.gamificationEnabled && (

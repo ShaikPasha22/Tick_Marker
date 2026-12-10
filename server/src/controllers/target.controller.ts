@@ -30,7 +30,7 @@ export const getTargets = async (req: Request, res: Response): Promise<void> => 
     }
 
     const targets = await Target.find(query)
-      .populate('linkedTaskIds')
+      .populate({ path: 'linkedTaskIds', match: { userId } })
       .sort({ position: 1, createdAt: 1 });
       
     res.json(targets);
@@ -142,7 +142,11 @@ export const updateTarget = async (req: Request, res: Response): Promise<void> =
     if (year !== undefined) target.year = year ? Number(year) : undefined;
     if (targetDate !== undefined) target.targetDate = targetDate;
     if (position !== undefined) target.position = position;
-    if (linkedTaskIds !== undefined) target.linkedTaskIds = linkedTaskIds;
+    if (linkedTaskIds !== undefined) {
+      // Keep only tasks this user owns.
+      const ownTasks = await Task.find({ _id: { $in: linkedTaskIds }, userId }).select('_id');
+      target.linkedTaskIds = ownTasks.map((t) => t._id);
+    }
 
     await target.save();
     res.json(target);

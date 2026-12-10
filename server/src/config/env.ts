@@ -32,3 +32,9 @@ if (!parsed.success) {
 }
 
 export const env = parsed.data;
+
+// Render sets RENDER=true on every service. Treat any Render deploy as deployed even if
+// NODE_ENV was left unset, so local-only behaviour (reset links in API responses, stack
+// traces, the in-memory DB fallback) can never switch on in production.
+export const isDeployed = env.NODE_ENV === 'production' || Boolean(process.env.RENDER);
+export const isLocalDev = env.NODE_ENV === 'development' && !isDeployed;

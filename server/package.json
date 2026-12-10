@@ -9,7 +9,6 @@
     "seed": "tsx src/seed.ts"
   },
   "dependencies": {
-    "@google/genai": "^2.17.1",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "date-fns": "^3.6.0",

@@ -330,7 +330,7 @@ export const getIncomes = async (req: AuthRequest, res: Response, next: NextFunc
     if (status) filter.status = status;
 
     const pageNum = Math.max(1, parseInt(page as string));
-    const limitNum = Math.min(100, parseInt(limit as string));
+    const limitNum = Math.min(100, Math.max(1, parseInt(limit as string)));
     const skip = (pageNum - 1) * limitNum;
 
     const [incomes, total] = await Promise.all([
@@ -562,6 +562,14 @@ export const deletePaymentMethod = async (req: AuthRequest, res: Response, next:
 
 // ─── Export ───────────────────────────────────────────────────────────────────
 
+// Quote a CSV cell so commas, quotes and newlines stay inside it, and prefix
+// values starting with = + - @ so spreadsheets don't run them as formulas.
+const csvCell = (value: unknown): string => {
+  let s = String(value ?? '');
+  if (typeof value === 'string' && /^[=+\-@]/.test(s)) s = `'${s}`;
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
 export const exportFinanceData = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const userId = new Types.ObjectId(req.userId!);
@@ -614,7 +622,7 @@ export const exportFinanceData = async (req: AuthRequest, res: Response, next: N
       const header = 'Date,Type,Amount,Category,Description,PaymentMethod,Status\n';
       const csv = header + [...expenseRows, ...incomeRows]
         .sort((a, b) => (b[0] as string).localeCompare(a[0] as string))
-        .map((r) => r.join(','))
+        .map((r) => r.map(csvCell).join(','))
         .join('\n');
 
       res.setHeader('Content-Type', 'text/csv');

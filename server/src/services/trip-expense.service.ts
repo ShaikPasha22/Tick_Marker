@@ -1,5 +1,6 @@
 import { Types } from 'mongoose';
 import { TripExpense, ITripExpense } from '../models/TripExpense';
+import { Trip } from '../models/Trip';
 import { Expense } from '../models/Expense';
 import { TripCategory } from '../models/TripCategory';
 import { ExpenseCategory } from '../models/ExpenseCategory';
@@ -44,7 +45,7 @@ export class TripExpenseService {
 
       if (tripExpense.mainFinanceTransactionId) {
         // Update existing
-        await Expense.findByIdAndUpdate(tripExpense.mainFinanceTransactionId, { $set: mainExpenseData });
+        await Expense.findOneAndUpdate({ _id: tripExpense.mainFinanceTransactionId, userId }, { $set: mainExpenseData });
       } else {
         // Create new
         const newMainExpense = new Expense(mainExpenseData);
@@ -55,16 +56,25 @@ export class TripExpenseService {
     } else {
       // If it was previously included, delete it
       if (tripExpense.mainFinanceTransactionId) {
-        await Expense.findByIdAndDelete(tripExpense.mainFinanceTransactionId);
+        await Expense.findOneAndDelete({ _id: tripExpense.mainFinanceTransactionId, userId });
         tripExpense.mainFinanceTransactionId = undefined;
         await tripExpense.save();
       }
     }
   }
 
+  /** Drop fields only the server may set (ownership and the link to the mirrored Expense). */
+  private static clientFields(data: Partial<ITripExpense>): Partial<ITripExpense> {
+    const { userId, tripId, mainFinanceTransactionId, _id, ...rest } = data as any;
+    return rest;
+  }
+
   static async createExpense(userId: string, tripId: string, expenseData: Partial<ITripExpense>) {
+    const ownsTrip = await Trip.exists({ _id: tripId, userId });
+    if (!ownsTrip) throw createError('Trip not found', 404);
+
     const expense = new TripExpense({
-      ...expenseData,
+      ...this.clientFields(expenseData),
       userId,
       tripId,
     });
@@ -84,7 +94,7 @@ export class TripExpenseService {
     if (!expense) throw createError('Expense not found', 404);
 
     // Apply updates
-    Object.assign(expense, updateData);
+    Object.assign(expense, this.clientFields(updateData));
     await expense.save();
 
     // Sync to main finance
@@ -98,7 +108,7 @@ export class TripExpenseService {
     if (!expense) throw createError('Expense not found', 404);
 
     if (expense.mainFinanceTransactionId) {
-      await Expense.findByIdAndDelete(expense.mainFinanceTransactionId);
+      await Expense.findOneAndDelete({ _id: expense.mainFinanceTransactionId, userId });
     }
     await expense.deleteOne();
 

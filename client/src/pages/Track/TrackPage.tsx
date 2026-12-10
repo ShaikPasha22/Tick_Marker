@@ -39,7 +39,7 @@ function HabitCompletionCard({
   const { mutate: logCompletion, isPending } = useMutation({
     mutationFn: ({ s, v, note }: { s: CompletionStatus; v?: number; note?: string }) =>
       completionsApi.log(habit._id, date, s, v, note),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['completions'] }); queryClient.invalidateQueries({ queryKey: ['dashboard'] }); onUpdate(); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['completions'] }); queryClient.invalidateQueries({ queryKey: ['dashboard'] }); queryClient.invalidateQueries({ queryKey: ['goals'] }); onUpdate(); },
     onError: () => toast.error('Failed to update'),
   });
 

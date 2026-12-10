@@ -19,7 +19,7 @@ export interface IExpenseCategory extends Document {
 
 const ExpenseCategorySchema = new Schema<IExpenseCategory>(
   {
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true, immutable: true },
     name: { type: String, required: true, trim: true },
     icon: { type: String, default: '💰' },
     color: { type: String, default: '#6366f1' },

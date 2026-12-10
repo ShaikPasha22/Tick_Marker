@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { env } from '../config/env';
+import { isLocalDev } from '../config/env';
 
 export interface AppError extends Error {
   statusCode?: number;
@@ -12,10 +12,13 @@ export const errorHandler = (
   res: Response,
   next: NextFunction
 ): void => {
-  const statusCode = err.statusCode || 500;
-  const message = err.isOperational ? err.message : 'Internal server error';
+  // Bad input caught by Mongoose (missing/invalid fields, malformed ids) is the
+  // client's fault: answer 400 with the reason instead of a generic 500.
+  const isBadInput = err.name === 'ValidationError' || err.name === 'CastError' || err.name === 'BSONError';
+  const statusCode = err.statusCode || (isBadInput ? 400 : 500);
+  const message = err.isOperational || isBadInput ? err.message : 'Internal server error';
 
-  if (env.NODE_ENV === 'development') {
+  if (isLocalDev) {
     console.error('❌ Error:', err);
     res.status(statusCode).json({
       message,

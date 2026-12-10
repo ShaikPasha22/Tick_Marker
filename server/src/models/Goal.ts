@@ -21,7 +21,7 @@ export interface IGoal extends Document {
 
 const GoalSchema = new Schema<IGoal>(
   {
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true, immutable: true },
     habitId: { type: Schema.Types.ObjectId, ref: 'Habit' },
     trackerIds: [{ type: Schema.Types.ObjectId, ref: 'Habit', default: [] }],
     title: { type: String, required: true, trim: true },

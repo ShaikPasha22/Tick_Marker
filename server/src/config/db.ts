@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { env } from './env';
+import { env, isDeployed } from './env';
 import { seedDatabase } from '../seed';
 import { User } from '../models/User';
 
@@ -11,7 +11,6 @@ export const connectDB = async (): Promise<void> => {
     // The in-memory fallback is wiped on every restart and auto-seeded with demo data,
     // so it must never be used on a deployed server — fail loudly instead of silently
     // losing users' data. Render sets RENDER=true on every service.
-    const isDeployed = env.NODE_ENV === 'production' || Boolean(process.env.RENDER);
     if (isDeployed) {
       console.error('❌ MongoDB connection failed on a deployed server (refusing in-memory fallback):', error);
       process.exit(1);

@@ -2,6 +2,7 @@ import axios from 'axios';
 
 const api = axios.create({
   baseURL: '/api',
+  timeout: 60000, // the backend can take ~50s to cold start
   headers: { 'Content-Type': 'application/json' },
 });
 
@@ -19,9 +20,16 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       localStorage.removeItem('tickmark_token');
       const path = window.location.pathname;
-      if (path !== '/login' && path !== '/register') {
-        window.location.href = '/login';
-      }
+      // Clear the persisted auth store too, or AuthRoute bounces back to /dashboard.
+      // Lazy import: authStore imports the api modules, which import this file.
+      import('../store/authStore')
+        .then(({ useAuthStore }) => useAuthStore.getState().logout())
+        .catch(() => {})
+        .finally(() => {
+          if (path !== '/login' && path !== '/register') {
+            window.location.href = '/login';
+          }
+        });
     }
     return Promise.reject(error);
   }

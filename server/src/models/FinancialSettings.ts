@@ -14,7 +14,7 @@ export interface IFinancialSettings extends Document {
 
 const FinancialSettingsSchema = new Schema<IFinancialSettings>(
   {
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, unique: true },
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, unique: true, immutable: true },
     openingBalance: { type: Number, default: 0, min: 0 },
     currency: { type: String, default: 'INR' },
     currencySymbol: { type: String, default: '₹' },

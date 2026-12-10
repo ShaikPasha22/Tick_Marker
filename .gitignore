@@ -43,3 +43,12 @@ Thumbs.db
 
 # Android (Capacitor)
 client/android/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Local tool caches
+.deepeval/

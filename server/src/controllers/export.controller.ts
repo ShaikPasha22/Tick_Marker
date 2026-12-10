@@ -5,7 +5,7 @@ import { HabitCompletion } from '../models/HabitCompletion';
 import { Goal } from '../models/Goal';
 import { AuthRequest } from '../middleware/auth';
 
-// GET /api/export?format=json|csv
+// GET /api/data/export?format=json|csv
 export const exportData = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const userId = new Types.ObjectId(req.userId!);
@@ -52,7 +52,7 @@ export const exportData = async (req: AuthRequest, res: Response, next: NextFunc
   }
 };
 
-// POST /api/import
+// POST /api/data/import
 export const importData = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     // Basic import validation — in production this would be more thorough

@@ -19,7 +19,7 @@ export interface IIncome extends Document {
 
 const IncomeSchema = new Schema<IIncome>(
   {
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true, immutable: true },
     amount: { type: Number, required: true, min: 0 },
     date: { type: Date, required: true, index: true },
     time: { type: String },

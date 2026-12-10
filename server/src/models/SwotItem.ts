@@ -47,7 +47,7 @@ const SwotItemHistorySchema = new Schema<ISwotItemHistory>(
 
 const SwotItemSchema = new Schema<ISwotItem>(
   {
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true, immutable: true },
     swotId: { type: Schema.Types.ObjectId, ref: 'SwotAnalysis', required: true, index: true },
     title: { type: String, required: true, trim: true },
     description: { type: String, trim: true, default: '' },

@@ -12,7 +12,7 @@ export interface IPaymentMethod extends Document {
 
 const PaymentMethodSchema = new Schema<IPaymentMethod>(
   {
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true, immutable: true },
     name: { type: String, required: true, trim: true },
     icon: { type: String, default: '💳' },
     isDefault: { type: Boolean, default: false },

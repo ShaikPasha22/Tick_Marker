@@ -13,6 +13,8 @@ function clearUserScopedState() {
   queryClient.clear();
   useFinanceStore.getState().resetForNewSession();
   useTripStore.getState().clearActiveTrip();
+  // Older service workers cached /api responses here regardless of user — drop them
+  if ('caches' in window) caches.delete('api-cache').catch(() => {});
 }
 
 interface AuthState {

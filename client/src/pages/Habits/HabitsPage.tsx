@@ -139,6 +139,13 @@ export default function HabitsPage() {
   const [editHabit, setEditHabit] = useState<Habit | null>(null);
   const queryClient = useQueryClient();
 
+  // A habit change affects completions, the dashboard and goal progress too
+  const invalidateHabitViews = () => {
+    for (const key of ['habits', 'completions', 'dashboard', 'goals']) {
+      queryClient.invalidateQueries({ queryKey: [key] });
+    }
+  };
+
   // Open form if ?create=1 in URL
   useEffect(() => {
     if (searchParams.get('create') === '1') {
@@ -159,17 +166,17 @@ export default function HabitsPage() {
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => habitsApi.delete(id),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['habits'] }); toast.success('Habit archived'); },
+    onSuccess: () => { invalidateHabitViews(); toast.success('Habit archived'); },
   });
 
   const pauseMutation = useMutation({
     mutationFn: (id: string) => habitsApi.pause(id, new Date().toISOString(), new Date(Date.now() + 7 * 86400000).toISOString(), 'Temporary pause'),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['habits'] }); toast.success('Habit paused for 7 days'); },
+    onSuccess: () => { invalidateHabitViews(); toast.success('Habit paused for 7 days'); },
   });
 
   const resumeMutation = useMutation({
     mutationFn: (id: string) => habitsApi.resume(id),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['habits'] }); toast.success('Habit resumed'); },
+    onSuccess: () => { invalidateHabitViews(); toast.success('Habit resumed'); },
   });
 
   const filtered = habits?.filter((h) =>
@@ -267,7 +274,7 @@ export default function HabitsPage() {
             habit={editHabit}
             onClose={() => { setShowForm(false); setEditHabit(null); }}
             onSave={() => {
-              queryClient.invalidateQueries({ queryKey: ['habits'] });
+              invalidateHabitViews();
               setShowForm(false);
               setEditHabit(null);
             }}

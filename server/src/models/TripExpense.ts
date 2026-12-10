@@ -25,7 +25,7 @@ export interface ITripExpense extends Document {
 const tripExpenseSchema = new Schema(
   {
     tripId: { type: Schema.Types.ObjectId, ref: 'Trip', required: true, index: true },
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true, immutable: true },
     categoryId: { type: Schema.Types.ObjectId, ref: 'TripCategory', required: true },
     amount: { type: Number, required: true, min: 0 },
     currency: { type: String, default: 'INR' },

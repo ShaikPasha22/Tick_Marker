@@ -50,6 +50,7 @@ export default function SettingsPage() {
       const res = await fetch(`/api/data/export?format=${format}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
+      if (!res.ok) throw new Error(`Export failed (${res.status})`);
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');

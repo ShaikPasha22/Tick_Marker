@@ -13,8 +13,9 @@ export class GoalSyncService {
       const goal = await Goal.findById(goalId);
       if (!goal) return;
 
-      // Find all active habits linked to this goal
-      const habits = await Habit.find({ goalId, status: { $ne: 'archived' } });
+      // Find all active habits linked to this goal. Only the goal owner's habits
+      // count, so a habit pointing at someone else's goal can't move its progress.
+      const habits = await Habit.find({ goalId, userId: goal.userId, status: { $ne: 'archived' } });
       const habitIds = habits.map((h) => h._id);
 
       if (habitIds.length === 0) return;
@@ -22,6 +23,7 @@ export class GoalSyncService {
       // Sum all completed and partial records for these habits
       const completions = await HabitCompletion.find({
         habitId: { $in: habitIds },
+        userId: goal.userId,
         status: { $in: ['completed', 'partial'] },
       });
 

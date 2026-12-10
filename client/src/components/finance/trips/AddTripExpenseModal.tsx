@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { X, Calendar, AlignLeft, Tag, Users, Globe } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { tripApi } from '../../../api/trip';
+import { invalidateFinanceQueries } from '../../../api/finance';
 import type { TripExpense } from '../../../types';
 import toast from 'react-hot-toast';
 
@@ -90,12 +91,11 @@ export default function AddTripExpenseModal({ isOpen, onClose, tripId, editData 
       editData 
         ? tripApi.updateExpense({ tripId, expenseId: editData._id, data })
         : tripApi.createExpense({ tripId, data }),
-    onSuccess: (res) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tripDashboard', tripId] });
       queryClient.invalidateQueries({ queryKey: ['tripExpenses', tripId] });
-      if (res.expense.includeInMainFinance) {
-        queryClient.invalidateQueries({ queryKey: ['finance-dashboard'] });
-      }
+      // Mirrored expenses (or a mirror just switched off) change the main finance views
+      invalidateFinanceQueries(queryClient);
       toast.success(editData ? 'Expense updated' : 'Expense added');
       onClose();
     },

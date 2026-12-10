@@ -14,7 +14,7 @@ export interface ISwotAnalysis extends Document {
 
 const SwotAnalysisSchema = new Schema<ISwotAnalysis>(
   {
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true, immutable: true },
     name: { type: String, required: true, trim: true },
     description: { type: String, default: '', trim: true },
     category: { type: String, trim: true },

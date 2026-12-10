@@ -18,7 +18,7 @@ export interface ITrip extends Document {
 
 const tripSchema = new Schema(
   {
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true, immutable: true },
     name: { type: String, required: true, trim: true },
     destination: { type: String, trim: true },
     description: { type: String, trim: true },

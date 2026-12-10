@@ -1,13 +1,31 @@
 import { Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
+import { Model } from 'mongoose';
 import { User } from '../models/User';
 import { generateToken } from '../middleware/auth';
 import { createError } from '../middleware/errorHandler';
-import { env } from '../config/env';
+import { env, isLocalDev } from '../config/env';
 import nodemailer from 'nodemailer';
 import { ExpenseCategory, DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES } from '../models/ExpenseCategory';
 import { PaymentMethod } from '../models/PaymentMethod';
 import { FinancialSettings } from '../models/FinancialSettings';
+import { Habit } from '../models/Habit';
+import { HabitCompletion } from '../models/HabitCompletion';
+import { Goal } from '../models/Goal';
+import { Expense } from '../models/Expense';
+import { Income } from '../models/Income';
+import { Budget } from '../models/Budget';
+import { ExpenseTag } from '../models/ExpenseTag';
+import { RecurringTransaction } from '../models/RecurringTransaction';
+import { JournalEntry } from '../models/JournalEntry';
+import { SwotAnalysis } from '../models/SwotAnalysis';
+import { SwotItem } from '../models/SwotItem';
+import { Target } from '../models/Target';
+import { Task } from '../models/Task';
+import { Trip } from '../models/Trip';
+import { TripCategory } from '../models/TripCategory';
+import { TripExpense } from '../models/TripExpense';
+import { TripParticipant } from '../models/TripParticipant';
 
 // POST /api/auth/register
 export const register = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -181,7 +199,7 @@ export const forgotPassword = async (req: Request, res: Response, next: NextFunc
       }
     }
 
-    res.json({ message: 'If an account exists, a reset link has been sent.', devResetUrl: env.NODE_ENV === 'development' ? resetUrl : undefined });
+    res.json({ message: 'If an account exists, a reset link has been sent.', devResetUrl: isLocalDev ? resetUrl : undefined });
   } catch (error) {
     next(error);
   }
@@ -217,15 +235,20 @@ export const resetPassword = async (req: Request, res: Response, next: NextFunct
 // DELETE /api/auth/account
 export const deleteAccount = async (req: Request & { userId?: string }, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const { Habit } = await import('../models/Habit');
-    const { HabitCompletion } = await import('../models/HabitCompletion');
-    const { Goal } = await import('../models/Goal');
+    const userId = req.userId;
 
+    // Participants belong to trips rather than users, so remove them via the user's trips.
+    const tripIds = await Trip.find({ userId }).distinct('_id');
+    await TripParticipant.deleteMany({ tripId: { $in: tripIds } });
+
+    const userOwnedModels = [
+      Habit, HabitCompletion, Goal, Expense, Income, Budget, ExpenseCategory, ExpenseTag,
+      PaymentMethod, FinancialSettings, RecurringTransaction, JournalEntry, SwotAnalysis,
+      SwotItem, Target, Task, Trip, TripCategory, TripExpense,
+    ] as Model<any>[];
     await Promise.all([
-      User.findByIdAndDelete(req.userId),
-      Habit.deleteMany({ userId: req.userId }),
-      HabitCompletion.deleteMany({ userId: req.userId }),
-      Goal.deleteMany({ userId: req.userId }),
+      ...userOwnedModels.map((M) => M.deleteMany({ userId })),
+      User.findByIdAndDelete(userId),
     ]);
 
     res.json({ message: 'Account deleted successfully' });
