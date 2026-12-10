@@ -6,14 +6,14 @@ import { AuthRequest } from '../middleware/auth';
 import { createError } from '../middleware/errorHandler';
 import { getDaySummary, getRangeCompletionRate, getHabitAnalytics, getYearHeatmap, generateInsights } from '../services/analytics.service';
 import { calculateStreak, getStreaksForHabits } from '../services/streak.service';
-import { toUTCMidnight } from '../services/scheduling.service';
+import { toUTCMidnight, todayForTimezone } from '../services/scheduling.service';
 
 // GET /api/analytics/dashboard
 export const getDashboard = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
   try {
     const userId = new Types.ObjectId(req.userId!);
     const timezone = req.userTimezone || 'UTC';
-    const today = toUTCMidnight(new Date());
+    const today = todayForTimezone(timezone);
 
     const habits = await Habit.find({ userId, status: { $ne: 'archived' }, showOnDashboard: { $ne: false } });
 
@@ -84,7 +84,7 @@ export const getHabitAnalyticsEndpoint = async (req: AuthRequest, res: Response,
     const { from, to, habitId } = req.query;
 
     const fromDate = from ? toUTCMidnight(new Date(from as string)) : toUTCMidnight(subDays(new Date(), 30));
-    const toDate = to ? toUTCMidnight(new Date(to as string)) : toUTCMidnight(new Date());
+    const toDate = to ? toUTCMidnight(new Date(to as string)) : todayForTimezone(timezone);
 
     const filter: Record<string, unknown> = { userId, status: { $ne: 'archived' } };
     if (habitId) filter._id = new Types.ObjectId(habitId as string);
@@ -153,7 +153,7 @@ export const getWeeklyReview = async (req: AuthRequest, res: Response, next: Nex
   try {
     const userId = new Types.ObjectId(req.userId!);
     const timezone = req.userTimezone || 'UTC';
-    const today = toUTCMidnight(new Date());
+    const today = todayForTimezone(timezone);
     const weekStart = startOfWeek(today, { weekStartsOn: 1 });
     const prevWeekStart = startOfWeek(subWeeks(today, 1), { weekStartsOn: 1 });
     const prevWeekEnd = endOfWeek(subWeeks(today, 1), { weekStartsOn: 1 });

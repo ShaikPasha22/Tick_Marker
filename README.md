@@ -247,9 +247,27 @@ Agent (`agent/`, read from `server/.env` locally):
 
 `server/dist` and `client/dist` are build output and are not committed; both hosts build from source.
 
+## Server Code Conventions
+
+Each feature has one file per layer. The habits feature is the reference example (`habit.routes` → `habit.controller` → `habit.validators` → `habit.service` → `Habit` model). The other features are being moved to this pattern one at a time.
+
+| Layer | Folder | Responsibility |
+|-------|--------|----------------|
+| Route | `routes/` | Maps URLs to controller functions and applies `authenticate`. Nothing else. |
+| Controller | `controllers/` | Thin. Wrapped in `asyncHandler`. Validates input with `parse(schema, req.body)`, calls a service and sends the response. No database access and no try/catch. |
+| Validator | `validators/` | Zod schemas listing the fields a client may send. Unlisted fields are dropped, and invalid input returns a 400 that names the field. |
+| Service | `services/` | Business logic and database access. Takes `userId` explicitly and limits every query to it. Throws `createError(message, status)` for expected failures. |
+| Model | `models/` | Mongoose schemas. `userId` is `immutable`. |
+
+Rules:
+- **Errors:** throw, don't respond. `createError('Habit not found', 404)` in a service reaches the error handler. Mongoose validation and cast errors become 400s automatically.
+- **Responses:** wrap the payload in an object named for its contents, e.g. `{ habit }`, `{ habits }`, `{ message }`. Use 201 for creates.
+- **Dates:** day-level dates (completions, schedules) are stored as UTC midnight of the user's local date. Use `todayForTimezone(req.userTimezone)` for "today", never `new Date()`.
+
 ## Development Workflow
 1. **Adding a Feature:** 
    - Define the Mongoose schema in `server/src/models`.
+   - Define the accepted input in `server/src/validators`.
    - Create the service logic in `server/src/services`.
    - Expose it via a controller and route.
    - On the client, define the TypeScript interface in `client/src/types`.

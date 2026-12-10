@@ -1,7 +1,7 @@
 import { subDays } from 'date-fns';
 import { IHabit } from '../models/Habit';
 import { HabitCompletion } from '../models/HabitCompletion';
-import { isHabitScheduledOn, isInPausePeriod, toUTCMidnight } from './scheduling.service';
+import { isHabitScheduledOn, isInPausePeriod, toUTCMidnight, todayForTimezone } from './scheduling.service';
 
 export interface StreakResult {
   current: number;
@@ -23,7 +23,7 @@ export async function calculateStreak(
   habit: IHabit,
   timezone: string = 'UTC'
 ): Promise<StreakResult> {
-  const today = toUTCMidnight(new Date());
+  const today = todayForTimezone(timezone);
 
   // Fetch all completions for this habit, sorted desc
   const completions = await HabitCompletion.find({ habitId: habit._id })

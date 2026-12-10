@@ -27,7 +27,7 @@ export const habitsApi = {
   create: (data: CreateHabitDto) =>
     api.post<{ habit: Habit }>('/habits', data).then((r) => r.data.habit),
 
-  update: (id: string, data: Partial<CreateHabitDto & { status: string; order: number }>) =>
+  update: (id: string, data: Partial<CreateHabitDto & { order: number }>) =>
     api.patch<{ habit: Habit }>(`/habits/${id}`, data).then((r) => r.data.habit),
 
   delete: (id: string, permanent = false, confirmLink = false) =>
