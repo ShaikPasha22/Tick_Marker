@@ -26,6 +26,11 @@ export const optionalDate = z.preprocess(
   z.coerce.date().nullable().optional()
 );
 
+// Numbers from form inputs may arrive as text ("20"); '' and null count as not set.
+const blankToUndefined = (v: unknown) => (v === '' || v === null ? undefined : v);
+export const requiredNumber = z.preprocess(blankToUndefined, z.coerce.number({ invalid_type_error: 'Must be a number' }));
+export const optionalNumber = z.preprocess(blankToUndefined, z.coerce.number({ invalid_type_error: 'Must be a number' }).optional());
+
 /** 'true' / 'false' from a query string, as a boolean. */
 export const queryBoolean = z
   .enum(['true', 'false'])

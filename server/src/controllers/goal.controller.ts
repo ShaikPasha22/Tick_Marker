@@ -1,224 +1,60 @@
-import { Response, NextFunction } from 'express';
-import { Types } from 'mongoose';
-import { Goal } from '../models/Goal';
-import { Habit } from '../models/Habit';
-import { AuthRequest } from '../middleware/auth';
-import { createError } from '../middleware/errorHandler';
-import { GoalSyncService } from '../services/goalSync.service';
+import { asyncHandler } from '../utils/asyncHandler';
+import { parse } from '../utils/validate';
+import { GoalService } from '../services/goal.service';
+import {
+  createGoalSchema,
+  updateGoalSchema,
+  createTrackerSchema,
+  linkTrackerSchema,
+  trackerVisibilitySchema,
+} from '../validators/goal.validators';
 
 // GET /api/goals
-export const getGoals = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
-  try {
-    const goals = await Goal.find({ userId: req.userId }).sort({ createdAt: -1 });
-    const updatedGoals = [];
-    for (const goal of goals) {
-      let changed = false;
-      if (!goal.trackerIds) {
-        goal.trackerIds = [];
-        changed = true;
-      }
-      if (goal.habitId && !goal.trackerIds.some(id => id.toString() === goal.habitId!.toString())) {
-        goal.trackerIds.push(goal.habitId);
-        changed = true;
-      }
-      if (changed) {
-        await goal.save();
-      }
-      updatedGoals.push(goal);
-    }
-    res.json({ goals: updatedGoals });
-  } catch (error) {
-    next(error);
-  }
-};
+export const getGoals = asyncHandler(async (req, res) => {
+  const goals = await GoalService.list(req.userId!);
+  res.json({ goals });
+});
 
 // POST /api/goals
-export const createGoal = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
-  try {
-    const { createLinkedHabit, ...goalData } = req.body;
-    const goal = new Goal({ ...goalData, userId: req.userId });
-    await goal.save();
-
-    if (createLinkedHabit) {
-      const habit = new Habit({
-        userId: req.userId,
-        name: `Goal: ${goal.title}`,
-        category: goal.category || 'Other',
-        type: 'binary',
-        goalId: goal._id,
-        schedule: { frequency: 'daily' },
-        icon: '🎯',
-        color: '#6366f1',
-        priority: 'medium',
-        showOnDashboard: true,
-        isGoalTracker: true,
-      });
-      await habit.save();
-
-      goal.habitId = habit._id as any;
-      goal.trackerIds = [habit._id as any];
-      await goal.save();
-    }
-
-    res.status(201).json({ goal });
-  } catch (error) {
-    next(error);
-  }
-};
+export const createGoal = asyncHandler(async (req, res) => {
+  const goal = await GoalService.create(req.userId!, parse(createGoalSchema, req.body));
+  res.status(201).json({ goal });
+});
 
 // PATCH /api/goals/:id
-export const updateGoal = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
-  try {
-    const { userId, createLinkedHabit, ...updateData } = req.body;
-    const goal = await Goal.findOne({ _id: req.params.id, userId: req.userId });
-    if (!goal) throw createError('Goal not found', 404);
+export const updateGoal = asyncHandler(async (req, res) => {
+  const goal = await GoalService.update(req.userId!, req.params.id, parse(updateGoalSchema, req.body));
+  res.json({ goal });
+});
 
-    Object.assign(goal, updateData);
-    await goal.save();
+// DELETE /api/goals/:id — its trackers stay as regular habits
+export const deleteGoal = asyncHandler(async (req, res) => {
+  await GoalService.remove(req.userId!, req.params.id);
+  res.json({ message: 'Goal deleted' });
+});
 
-    if (createLinkedHabit && !goal.habitId) {
-      const habit = new Habit({
-        userId: req.userId,
-        name: `Goal: ${goal.title}`,
-        category: goal.category || 'Other',
-        type: 'binary',
-        goalId: goal._id,
-        schedule: { frequency: 'daily' },
-        icon: '🎯',
-        color: '#6366f1',
-        priority: 'medium',
-        showOnDashboard: true,
-        isGoalTracker: true,
-      });
-      await habit.save();
+// POST /api/goals/:id/trackers — create a new habit as a tracker of this goal
+export const createGoalTracker = asyncHandler(async (req, res) => {
+  const result = await GoalService.createTracker(req.userId!, req.params.id, parse(createTrackerSchema, req.body));
+  res.status(201).json(result);
+});
 
-      goal.habitId = habit._id as any;
-      if (!goal.trackerIds) goal.trackerIds = [];
-      if (!goal.trackerIds.some(id => id.toString() === habit._id.toString())) {
-        goal.trackerIds.push(habit._id as any);
-      }
-      await goal.save();
-    }
+// POST /api/goals/:id/trackers/link — link an existing habit
+export const linkExistingTracker = asyncHandler(async (req, res) => {
+  const { habitId } = parse(linkTrackerSchema, req.body);
+  const result = await GoalService.linkTracker(req.userId!, req.params.id, habitId);
+  res.json(result);
+});
 
-    res.json({ goal });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// DELETE /api/goals/:id
-export const deleteGoal = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
-  try {
-    const result = await Goal.findOneAndDelete({ _id: req.params.id, userId: req.userId });
-    if (!result) throw createError('Goal not found', 404);
-    res.json({ message: 'Goal deleted' });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// POST /api/goals/:id/trackers
-export const createGoalTracker = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
-  try {
-    const goal = await Goal.findOne({ _id: req.params.id, userId: req.userId });
-    if (!goal) throw createError('Goal not found', 404);
-
-    const habit = new Habit({
-      ...req.body,
-      userId: req.userId,
-      goalId: goal._id,
-      isGoalTracker: true,
-    });
-    await habit.save();
-
-    if (!goal.trackerIds) {
-      goal.trackerIds = [];
-    }
-    goal.trackerIds.push(habit._id as any);
-    await goal.save();
-
-    res.status(201).json({ habit, goal });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// POST /api/goals/:id/trackers/link
-export const linkExistingTracker = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
-  try {
-    const { habitId } = req.body;
-    const goal = await Goal.findOne({ _id: req.params.id, userId: req.userId });
-    if (!goal) throw createError('Goal not found', 404);
-
-    const habit = await Habit.findOne({ _id: habitId, userId: req.userId });
-    if (!habit) throw createError('Habit not found', 404);
-
-    habit.goalId = goal._id as any;
-    await habit.save();
-
-    if (!goal.trackerIds) {
-      goal.trackerIds = [];
-    }
-    if (!goal.trackerIds.some(id => id.toString() === habit._id.toString())) {
-      goal.trackerIds.push(habit._id as any);
-    }
-    await goal.save();
-
-    await GoalSyncService.syncGoalProgress(goal._id);
-    const updatedGoal = await Goal.findById(goal._id);
-
-    res.json({ habit, goal: updatedGoal });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// DELETE /api/goals/:id/trackers/:habitId
-export const unlinkGoalTracker = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
-  try {
-    const goal = await Goal.findOne({ _id: req.params.id, userId: req.userId });
-    if (!goal) throw createError('Goal not found', 404);
-
-    const habit = await Habit.findOne({ _id: req.params.habitId, userId: req.userId });
-    if (habit) {
-      habit.goalId = undefined;
-      await habit.save();
-    }
-
-    if (goal.trackerIds) {
-      goal.trackerIds = goal.trackerIds.filter((id) => id.toString() !== req.params.habitId);
-    }
-    if (goal.habitId && goal.habitId.toString() === req.params.habitId) {
-      goal.habitId = undefined;
-    }
-    await goal.save();
-
-    await GoalSyncService.syncGoalProgress(goal._id);
-    const updatedGoal = await Goal.findById(goal._id);
-
-    res.json({ goal: updatedGoal, message: 'Tracker unlinked from goal successfully' });
-  } catch (error) {
-    next(error);
-  }
-};
+// DELETE /api/goals/:id/trackers/:habitId — unlink (the habit is kept)
+export const unlinkGoalTracker = asyncHandler(async (req, res) => {
+  const goal = await GoalService.unlinkTracker(req.userId!, req.params.id, req.params.habitId);
+  res.json({ goal, message: 'Tracker unlinked from goal successfully' });
+});
 
 // PATCH /api/goals/:id/trackers/:habitId/dashboard
-export const toggleTrackerDashboardVisibility = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
-  try {
-    const { showOnDashboard } = req.body;
-    const goal = await Goal.findOne({ _id: req.params.id, userId: req.userId });
-    if (!goal) throw createError('Goal not found', 404);
-
-    const habit = await Habit.findOneAndUpdate(
-      { _id: req.params.habitId, userId: req.userId },
-      { showOnDashboard },
-      { new: true }
-    );
-    if (!habit) throw createError('Habit not found', 404);
-
-    res.json({ habit });
-  } catch (error) {
-    next(error);
-  }
-};
-
+export const toggleTrackerDashboardVisibility = asyncHandler(async (req, res) => {
+  const { showOnDashboard } = parse(trackerVisibilitySchema, req.body);
+  const habit = await GoalService.setTrackerVisibility(req.userId!, req.params.id, req.params.habitId, showOnDashboard);
+  res.json({ habit });
+});

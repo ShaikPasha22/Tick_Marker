@@ -3,7 +3,7 @@ import { Habit } from '../models/Habit';
 import { HabitCompletion } from '../models/HabitCompletion';
 import { Goal } from '../models/Goal';
 import { createError } from '../middleware/errorHandler';
-import { GoalSyncService } from './goalSync.service';
+import { GoalService } from './goal.service';
 import { isHabitScheduledOn, toUTCMidnight } from './scheduling.service';
 import type {
   CreateHabitInput,
@@ -84,7 +84,7 @@ export class HabitService {
       await Habit.updateOne({ _id: habit._id, userId }, { status: 'archived' });
     }
 
-    if (habit.goalId) await GoalSyncService.syncGoalProgress(habit.goalId);
+    if (habit.goalId) await GoalService.syncProgress(habit.goalId);
     return { needsConfirmation: false };
   }
 
@@ -158,7 +158,7 @@ export class HabitService {
       { new: true, upsert: true, runValidators: true }
     );
 
-    if (habit.goalId) await GoalSyncService.syncGoalProgress(habit.goalId);
+    if (habit.goalId) await GoalService.syncProgress(habit.goalId);
     return { completion, habit };
   }
 
@@ -193,6 +193,6 @@ export class HabitService {
   /** Recalculate the progress of the goal a habit belongs to, if any. */
   private static async syncGoalOf(userId: Id, habitId: Id) {
     const habit = await Habit.findOne({ _id: habitId, userId }).select('goalId');
-    if (habit?.goalId) await GoalSyncService.syncGoalProgress(habit.goalId);
+    if (habit?.goalId) await GoalService.syncProgress(habit.goalId);
   }
 }

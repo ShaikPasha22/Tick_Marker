@@ -249,7 +249,7 @@ Agent (`agent/`, read from `server/.env` locally):
 
 ## Server Code Conventions
 
-Each feature has one file per layer. The habits feature is the reference example (`habit.routes` → `habit.controller` → `habit.validators` → `habit.service` → `Habit` model). The other features are being moved to this pattern one at a time.
+Each feature has one file per layer. The habits feature is the reference example (`habit.routes` → `habit.controller` → `habit.validators` → `habit.service` → `Habit` model). Converted so far: habits, goals. The rest are being moved one at a time.
 
 | Layer | Folder | Responsibility |
 |-------|--------|----------------|
