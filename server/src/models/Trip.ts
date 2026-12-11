@@ -12,6 +12,7 @@ export interface ITrip extends Document {
   status: 'upcoming' | 'active' | 'completed' | 'archived';
   coverImage?: string;
   notes?: string;
+  inviteCode?: string; // set while the trip's invite link is on
   createdAt: Date;
   updatedAt: Date;
 }
@@ -33,6 +34,8 @@ const tripSchema = new Schema(
     },
     coverImage: { type: String },
     notes: { type: String },
+    // Secret part of the invite link (/join/<code>); absent when the link is off.
+    inviteCode: { type: String, index: { unique: true, sparse: true } },
   },
   { timestamps: true }
 );

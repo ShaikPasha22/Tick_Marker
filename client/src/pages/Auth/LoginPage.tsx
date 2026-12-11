@@ -5,6 +5,7 @@ import { Eye, EyeOff, Mail, Lock } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { authApi } from '../../api/auth';
 import { useAuthStore } from '../../store/authStore';
+import { peekReturnPath } from '../../utils/returnTo';
 import type { LoginForm } from '../../types';
 import { motion } from 'framer-motion';
 
@@ -31,7 +32,7 @@ export default function LoginPage() {
       const { token, user } = await authApi.login(data);
       setAuth(token, user);
       toast.success(`Welcome back, ${user.name}! 👋`);
-      navigate(user.onboardingCompleted ? '/dashboard' : '/onboarding', { replace: true });
+      navigate(user.onboardingCompleted ? peekReturnPath('/dashboard') : '/onboarding', { replace: true });
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Login failed');
     }

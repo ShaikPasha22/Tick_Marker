@@ -1,33 +1,45 @@
 import { Router } from 'express';
 import { authenticate } from '../middleware/auth';
-import * as tripController from '../controllers/trip.controller';
+import * as trip from '../controllers/trip.controller';
 
 const router = Router();
 
 router.use(authenticate);
 
-// Trip CRUD
-router.post('/', tripController.createTrip);
-router.get('/', tripController.listTrips);
-router.get('/:tripId', tripController.getTrip);
-router.patch('/:tripId', tripController.updateTrip);
-router.delete('/:tripId', tripController.deleteTrip);
+// Joining (fixed paths first, so they aren't read as a :tripId)
+router.get('/invites', trip.myInvites);
+router.post('/invites/:inviteId/accept', trip.acceptInvite);
+router.post('/invites/:inviteId/decline', trip.declineInvite);
+router.get('/join/:code', trip.previewJoinLink);
+router.post('/join/:code', trip.joinByLink);
 
-// Analytics / Dashboard
-router.get('/:tripId/dashboard', tripController.getDashboard);
+// Trips — any member can read; only the owner can change or delete
+router.get('/', trip.listTrips);
+router.post('/', trip.createTrip);
+router.get('/:tripId', trip.getTrip);
+router.patch('/:tripId', trip.updateTrip);
+router.delete('/:tripId', trip.deleteTrip);
+router.get('/:tripId/dashboard', trip.getDashboard);
 
-// Participants
-router.post('/:tripId/participants', tripController.addParticipant);
-router.get('/:tripId/participants', tripController.listParticipants);
+// Sharing
+router.get('/:tripId/members', trip.listMembers);
+router.delete('/:tripId/members/me', trip.leaveTrip);
+router.delete('/:tripId/members/:userId', trip.removeMember);
+router.post('/:tripId/invite-link', trip.resetInviteLink);
+router.delete('/:tripId/invite-link', trip.disableInviteLink);
+router.post('/:tripId/invites', trip.inviteByEmail);
+router.delete('/:tripId/invites/:inviteId', trip.cancelInvite);
 
-// Categories
-router.post('/:tripId/categories', tripController.addCategory);
-router.get('/:tripId/categories', tripController.listCategories);
+// People and categories — any member can add
+router.get('/:tripId/participants', trip.listParticipants);
+router.post('/:tripId/participants', trip.addParticipant);
+router.get('/:tripId/categories', trip.listCategories);
+router.post('/:tripId/categories', trip.addCategory);
 
-// Expenses
-router.post('/:tripId/expenses', tripController.createExpense);
-router.get('/:tripId/expenses', tripController.listExpenses);
-router.patch('/:tripId/expenses/:expenseId', tripController.updateExpense);
-router.delete('/:tripId/expenses/:expenseId', tripController.deleteExpense);
+// Expenses — anyone adds; people change their own entries, the owner any
+router.get('/:tripId/expenses', trip.listExpenses);
+router.post('/:tripId/expenses', trip.createExpense);
+router.patch('/:tripId/expenses/:expenseId', trip.updateExpense);
+router.delete('/:tripId/expenses/:expenseId', trip.deleteExpense);
 
 export default router;

@@ -10,6 +10,7 @@ import { format } from 'date-fns';
 import type { DayHabitEntry } from '../../types';
 import FinancialSummaryWidget from '../../components/finance/FinancialSummaryWidget';
 import QueryError from '../../components/ui/QueryError';
+import TripInvitesBanner from '../../components/finance/trips/TripInvitesBanner';
 
 function StatCard({ icon: Icon, label, value, sub, color }: {
   icon: React.ElementType; label: string; value: string | number; sub?: string; color: string;
@@ -117,6 +118,8 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
+      <TripInvitesBanner />
+
       {/* Greeting */}
       <div className="flex items-start justify-between">
         <div>

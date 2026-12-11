@@ -35,5 +35,6 @@ export function useTripExpenses(tripId: string | undefined, filters?: any) {
       return Object.values(grouped).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     },
     enabled: !!tripId,
+    refetchInterval: 30_000, // shared trips: pick up other people's entries
   });
 }

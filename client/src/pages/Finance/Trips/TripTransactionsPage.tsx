@@ -104,6 +104,11 @@ export default function TripTransactionsPage() {
                           Paid by {payer?.name}
                         </span>
                       )}
+                      {expense.addedBy && (
+                        <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300 font-medium">
+                          Added by {expense.addedBy.isMe ? 'you' : expense.addedBy.name}
+                        </span>
+                      )}
                     </div>
                     {expense.includeInMainFinance && (
                       <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20 px-2 py-0.5 rounded-full">

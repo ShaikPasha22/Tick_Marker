@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { useAuthStore } from '../../store/authStore';
 import { authApi } from '../../api/auth';
 import { habitsApi } from '../../api/habits';
+import { peekReturnPath } from '../../utils/returnTo';
 
 
 // Template habit groups
@@ -105,7 +106,7 @@ export default function OnboardingPage() {
   const completeOnboarding = async () => {
     await authApi.updateMe({ onboardingCompleted: true });
     updateUser({ onboardingCompleted: true });
-    navigate('/dashboard', { replace: true });
+    navigate(peekReturnPath('/dashboard'), { replace: true }); // e.g. back to an invite link
   };
 
   return (

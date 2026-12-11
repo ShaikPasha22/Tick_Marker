@@ -255,9 +255,21 @@ The assistant runs inside the server (`/api/assistant`). The app records a comma
 
 `server/dist` and `client/dist` are build output and are not committed; both hosts build from source.
 
+## Shared trips
+
+A trip's owner can share it from **Members** on the trip page: an invite link (anyone with it can ask to join; it can be reset or turned off) or an invite to an exact email address. Invited people answer on the **Collab** tab under Trips (or the dashboard banner) and, when joining, can claim a name the owner already added so earlier "Paid by" entries link to them.
+
+- Everyone on the trip sees the same entries, budget and balances; each entry shows **Added by** and **Paid by**.
+- Members edit or delete only their own entries; the owner can change anything, manage members and delete the trip.
+- "Include in main finance" copies an entry only into the finances of the person who added it.
+- Nobody can list or search other users, and email invites never reveal whether an address has an account.
+- Trip pages refresh every 30 seconds to pick up other people's entries.
+
+Server: `trip.service` (access: owner or member, else 404), `trip-expense.service`, `trip-collab.service` (links, invites, members); models `TripMember` and `TripInvite`.
+
 ## Server Code Conventions
 
-Each feature has one file per layer. The habits feature is the reference example (`habit.routes` → `habit.controller` → `habit.validators` → `habit.service` → `Habit` model). Converted so far: habits, goals. The rest are being moved one at a time.
+Each feature has one file per layer. The habits feature is the reference example (`habit.routes` → `habit.controller` → `habit.validators` → `habit.service` → `Habit` model). Converted so far: habits, goals, trips, assistant. The rest are being moved one at a time.
 
 | Layer | Folder | Responsibility |
 |-------|--------|----------------|

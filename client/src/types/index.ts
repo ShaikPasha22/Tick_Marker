@@ -509,17 +509,51 @@ export interface Trip {
   notes?: string;
   createdAt: string;
   updatedAt: string;
+  /** The viewer's relation to the trip. */
+  role?: TripRole;
+  ownerName?: string; // set on trips shared with the viewer
+  memberCount?: number;
 }
 
+export type TripRole = 'owner' | 'member';
+
+/** A "Paid by" person, as the viewer sees them. */
 export interface TripParticipant {
   _id: string;
   tripId: string;
-  userId?: string;
   name: string;
   avatar?: string;
+  linked: boolean; // tied to a TickMark account
+  isMe: boolean; // is the viewer
+}
+
+export interface TripMemberView {
+  userId: string;
+  name: string;
+  role: TripRole;
   isMe: boolean;
+  joinedAt: string;
+}
+
+export interface TripMembersResponse {
+  role: TripRole;
+  members: TripMemberView[];
+  pendingInvites?: { _id: string; email: string; createdAt: string }[]; // owner only
+  inviteLink?: string | null; // owner only
+}
+
+/** What someone sees before joining: no expenses, just the basics. */
+export interface TripJoinPreview {
+  trip: Pick<Trip, '_id' | 'name' | 'destination' | 'startDate' | 'endDate' | 'budget' | 'currency'>;
+  ownerName: string;
+  memberNames: string[];
+  claimable: { _id: string; name: string }[];
+  alreadyMember: boolean;
+}
+
+export interface TripInviteView extends TripJoinPreview {
+  _id: string;
   createdAt: string;
-  updatedAt: string;
 }
 
 export interface TripCategory {
@@ -556,6 +590,8 @@ export interface TripExpense {
   mainFinanceTransactionId?: string;
   createdAt: string;
   updatedAt: string;
+  addedBy?: { _id: string; name: string; isMe: boolean };
+  canEdit?: boolean; // the viewer added it, or owns the trip
 }
 
 export interface TripAnalyticsSummary {

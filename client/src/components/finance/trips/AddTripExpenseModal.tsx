@@ -320,7 +320,7 @@ export default function AddTripExpenseModal({ isOpen, onClose, tripId, editData 
                       >
                         <option value="" disabled>Select</option>
                         {participants.map((p) => (
-                          <option key={p._id} value={p._id}>{p.name} {p.isMe ? '(Me)' : ''}</option>
+                          <option key={p._id} value={p._id}>{p.name} {p.isMe ? '(you)' : ''}</option>
                         ))}
                         <option value="ADD_NEW" className="font-bold text-emerald-600">+ Add Participant</option>
                       </select>
@@ -346,7 +346,8 @@ export default function AddTripExpenseModal({ isOpen, onClose, tripId, editData 
                 </div>
               </div>
 
-              {/* Main Finance Toggle - Explicit Radio Group */}
+              {/* Main Finance Toggle — only the person who added an entry chooses this */}
+              {(!editData || editData.addedBy?.isMe !== false) && (
               <div className="pt-4 border-t border-surface-100 dark:border-surface-800">
                 <label className="block text-sm font-bold text-surface-900 dark:text-surface-50 mb-3">
                   Finance Tracking Method
@@ -395,6 +396,7 @@ export default function AddTripExpenseModal({ isOpen, onClose, tripId, editData 
                   </label>
                 </div>
               </div>
+              )}
 
             </form>
           </div>

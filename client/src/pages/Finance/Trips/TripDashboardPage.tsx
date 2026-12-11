@@ -13,6 +13,7 @@ import { tripApi } from '../../../api/trip';
 import { invalidateFinanceQueries } from '../../../api/finance';
 import AddTripExpenseModal from '../../../components/finance/trips/AddTripExpenseModal';
 import TripTransactionCard from '../../../components/finance/trips/TripTransactionCard';
+import TripMembersModal from '../../../components/finance/trips/TripMembersModal';
 import { useTripExpenses } from '../../../hooks/useTripExpenses';
 import type { TripExpense } from '../../../types';
 import toast from 'react-hot-toast';
@@ -35,14 +36,27 @@ export default function TripDashboardPage() {
   const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
   const [expenseToEdit, setExpenseToEdit] = useState<TripExpense | null>(null);
   const [dateFilter, setDateFilter] = useState('');
+  const [showMembers, setShowMembers] = useState(false);
 
   const { data: dashboard, isLoading: isLoadingDashboard } = useQuery({
     queryKey: ['tripDashboard', tripId],
     queryFn: () => tripApi.getDashboard(tripId!),
     enabled: !!tripId,
+    refetchInterval: 30_000, // shared trips: totals include other people's new entries
   });
+  // Role and head count, for the Members button.
+  const { data: tripInfo } = useQuery({
+    queryKey: ['trip', tripId],
+    queryFn: () => tripApi.getTrip(tripId!),
+    enabled: !!tripId,
+  });
+  const role = tripInfo?.trip.role;
+  const memberCount = tripInfo?.trip.memberCount ?? 1;
 
   const { data: groupedExpenses, isLoading: isLoadingExpenses } = useTripExpenses(tripId);
+
+  // groupedExpenses is grouped by day, so count the entries inside the groups.
+  const expenseCount = groupedExpenses?.reduce((n, g) => n + g.expenses.length, 0) ?? 0;
 
   const displayedExpenses = dateFilter 
     ? groupedExpenses?.filter(g => g.date === dateFilter)
@@ -61,7 +75,8 @@ export default function TripDashboardPage() {
 
   const handleDelete = (expense: TripExpense) => {
     if (expense.includeInMainFinance) {
-      if (!confirm('This expense is also included in your Main Finance. Deleting it will remove its contribution from your global Finance tracker. Continue?')) {
+      const whose = expense.addedBy && !expense.addedBy.isMe ? `${expense.addedBy.name}'s` : 'your';
+      if (!confirm(`This expense is also in ${whose} personal Finance. Deleting it removes it there too. Continue?`)) {
         return;
       }
     } else {
@@ -105,6 +120,9 @@ export default function TripDashboardPage() {
               {trip.destination && (
                 <span className="flex items-center gap-1"><MapPin size={12} /> {trip.destination}</span>
               )}
+              {role === 'member' && tripInfo?.trip.ownerName && (
+                <span className="flex items-center gap-1 text-indigo-500"><Users size={12} /> Shared by {tripInfo.trip.ownerName}</span>
+              )}
               <span className="flex items-center gap-1">
                 <CalendarIcon size={12} /> 
                 {format(new Date(trip.startDate), 'MMM d')} - {format(new Date(trip.endDate), 'MMM d, yyyy')}
@@ -114,6 +132,10 @@ export default function TripDashboardPage() {
         </div>
         
         <div className="flex gap-2">
+          <button className="btn-ghost" onClick={() => setShowMembers(true)} id="trip-members-btn" aria-label="Members">
+            <Users size={16} /> <span className="hidden sm:inline">Members</span>
+            <span className="text-xs font-bold text-indigo-500">{memberCount}</span>
+          </button>
           <button 
             className="btn-primary" 
             onClick={() => { setExpenseToEdit(null); setIsAddExpenseOpen(true); }}
@@ -207,7 +229,7 @@ export default function TripDashboardPage() {
                   className="input h-9 text-xs px-2"
                 />
                 {dateFilter && <button className="text-xs font-semibold text-red-500 hover:underline" onClick={() => setDateFilter('')}>Clear</button>}
-                <span className="text-sm text-surface-500 ml-2">{(summary as any).transactionCount ?? groupedExpenses?.length ?? 0} expenses</span>
+                <span className="text-sm text-surface-500 ml-2">{expenseCount} {expenseCount === 1 ? 'expense' : 'expenses'}</span>
               </div>
             </div>
 
@@ -271,7 +293,7 @@ export default function TripDashboardPage() {
             <div className="space-y-4">
               <div>
                 <div className="flex justify-between text-sm mb-1">
-                  <span className="font-medium text-surface-700 dark:text-surface-300">Paid By Me</span>
+                  <span className="font-medium text-surface-700 dark:text-surface-300">Paid by you</span>
                   <span className="font-bold text-surface-900 dark:text-surface-50">
                     {trip.currency} {summary.paidByMe.toLocaleString('en-IN')}
                   </span>
@@ -285,7 +307,7 @@ export default function TripDashboardPage() {
               </div>
               <div>
                 <div className="flex justify-between text-sm mb-1">
-                  <span className="font-medium text-surface-700 dark:text-surface-300">Paid By Others (Total)</span>
+                  <span className="font-medium text-surface-700 dark:text-surface-300">Paid by others (total)</span>
                   <span className="font-bold text-surface-900 dark:text-surface-50">
                     {trip.currency} {summary.paidByOthers.toLocaleString('en-IN')}
                   </span>
@@ -346,6 +368,10 @@ export default function TripDashboardPage() {
           </div>
         </div>
       </div>
+
+      {showMembers && (
+        <TripMembersModal tripId={tripId!} tripName={trip.name} onClose={() => setShowMembers(false)} />
+      )}
 
       <AddTripExpenseModal 
         isOpen={isAddExpenseOpen}

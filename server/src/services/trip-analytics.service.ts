@@ -1,17 +1,14 @@
-import { Types } from 'mongoose';
-import { Trip } from '../models/Trip';
 import { TripExpense } from '../models/TripExpense';
-import { TripCategory } from '../models/TripCategory';
-import { createError } from '../middleware/errorHandler';
+import { TripService, presentParticipant } from './trip.service';
 
 export class TripAnalyticsService {
   static async getDashboard(userId: string, tripId: string) {
-    const trip = await Trip.findOne({ _id: tripId, userId });
-    if (!trip) throw createError('Trip not found', 404);
-
-    const expenses = await TripExpense.find({ tripId, userId, status: 'confirmed' })
+    // Every member's entries count; "paid by me" is relative to whoever is looking.
+    const { trip } = await TripService.access(userId, tripId);
+    const expenses = await TripExpense.find({ tripId: trip._id, status: 'confirmed' })
       .populate('categoryId', 'name icon color')
-      .populate('paidBy', 'name isMe');
+      .populate({ path: 'paidBy', select: 'name userId', populate: { path: 'userId', select: 'name' } })
+      .lean();
 
     let totalSpent = 0;
     let paidByMe = 0;
@@ -24,7 +21,7 @@ export class TripAnalyticsService {
       totalSpent += expense.amount;
 
       // Participant breakdown
-      const participant = expense.paidBy as any;
+      const participant = presentParticipant(expense.paidBy, userId);
       if (participant) {
         if (participant.isMe) {
           paidByMe += expense.amount;

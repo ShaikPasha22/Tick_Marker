@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { MoreVertical, Edit2, Trash2, Link as LinkIcon, User } from 'lucide-react';
+import { MoreVertical, Edit2, Trash2, Link as LinkIcon, User, PenLine } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { TripExpense } from '../../../types';
 
@@ -25,7 +25,10 @@ export default function TripTransactionCard({ expense, onEdit, onDelete, currenc
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const isPaidByMe = expense.paidByType === 'CURRENT_USER';
+  // Relative to the viewer: on a shared trip "me" is whoever is looking.
+  const payer = typeof expense.paidBy === 'object' ? expense.paidBy : null;
+  const isPaidByMe = payer ? payer.isMe : expense.paidByType === 'CURRENT_USER';
+  const canEdit = expense.canEdit ?? true;
 
   return (
     <div className={`relative flex items-center gap-3 p-3 rounded-xl border transition-colors ${
@@ -60,7 +63,12 @@ export default function TripTransactionCard({ expense, onEdit, onDelete, currenc
         <div className="flex items-center gap-2 mt-2 flex-wrap">
           {!isPaidByMe && (
             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300">
-              <User size={10} /> Paid by {(expense.paidBy as any)?.name || 'Unknown'}
+              <User size={10} /> Paid by {payer?.name || 'Unknown'}
+            </span>
+          )}
+          {expense.addedBy && (
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300" data-testid="added-by">
+              <PenLine size={10} /> Added by {expense.addedBy.isMe ? 'you' : expense.addedBy.name}
             </span>
           )}
           {expense.includeInMainFinance ? (
@@ -75,8 +83,8 @@ export default function TripTransactionCard({ expense, onEdit, onDelete, currenc
         </div>
       </div>
 
-      {/* Action Menu */}
-      <div className="relative shrink-0" ref={menuRef}>
+      {/* Action Menu — only on entries the viewer may change */}
+      {canEdit && <div className="relative shrink-0" ref={menuRef}>
         <button 
           onClick={() => setShowMenu(!showMenu)}
           className="p-1.5 rounded-lg text-surface-400 hover:text-surface-600 hover:bg-surface-100 dark:hover:bg-surface-700 transition-colors"
@@ -108,7 +116,7 @@ export default function TripTransactionCard({ expense, onEdit, onDelete, currenc
             </motion.div>
           )}
         </AnimatePresence>
-      </div>
+      </div>}
     </div>
   );
 }

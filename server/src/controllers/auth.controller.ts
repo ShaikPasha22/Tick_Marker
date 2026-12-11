@@ -26,6 +26,8 @@ import { Trip } from '../models/Trip';
 import { TripCategory } from '../models/TripCategory';
 import { TripExpense } from '../models/TripExpense';
 import { TripParticipant } from '../models/TripParticipant';
+import { TripMember } from '../models/TripMember';
+import { TripInvite } from '../models/TripInvite';
 
 // POST /api/auth/register
 export const register = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -240,14 +242,29 @@ export const deleteAccount = async (req: Request & { userId?: string }, res: Res
   try {
     const userId = req.userId;
 
-    // Participants belong to trips rather than users, so remove them via the user's trips.
-    const tripIds = await Trip.find({ userId }).distinct('_id');
-    await TripParticipant.deleteMany({ tripId: { $in: tripIds } });
+    const email = (await User.findById(userId).select('email'))?.email;
+
+    // Trips this user owns go entirely, including other members' entries on them.
+    const ownedTrips = { tripId: { $in: await Trip.find({ userId }).distinct('_id') } };
+    await Promise.all([
+      TripParticipant.deleteMany(ownedTrips),
+      TripCategory.deleteMany(ownedTrips),
+      TripExpense.deleteMany(ownedTrips),
+      TripMember.deleteMany(ownedTrips),
+      TripInvite.deleteMany(ownedTrips),
+    ]);
+    // On trips others own: leave them and drop invites. Their own entries go (TripExpense
+    // below); their "Paid by" name stays on the trip, no longer linked to an account.
+    await Promise.all([
+      TripMember.deleteMany({ userId }),
+      TripParticipant.updateMany({ userId }, { $unset: { userId: 1 } }),
+      email ? TripInvite.deleteMany({ email }) : null,
+    ]);
 
     const userOwnedModels = [
       Habit, HabitCompletion, Goal, Expense, Income, Budget, ExpenseCategory, ExpenseTag,
       PaymentMethod, FinancialSettings, RecurringTransaction, JournalEntry, SwotAnalysis,
-      SwotItem, Target, Task, Trip, TripCategory, TripExpense,
+      SwotItem, Target, Task, Trip, TripExpense,
     ] as Model<any>[];
     await Promise.all([
       ...userOwnedModels.map((M) => M.deleteMany({ userId })),

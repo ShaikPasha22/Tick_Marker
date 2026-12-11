@@ -1,5 +1,6 @@
 import { useEffect, lazy, Suspense } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { rememberReturnPath, peekReturnPath } from './utils/returnTo';
 import { useAuthStore } from './store/authStore';
 import { useUIStore } from './store/uiStore';
 import AppShell from './components/layout/AppShell';
@@ -36,13 +37,23 @@ const RecurringPage = lazy(() => import('./pages/Finance/RecurringPage'));
 const TripListPage = lazy(() => import('./pages/Finance/Trips/TripListPage'));
 const TripDashboardPage = lazy(() => import('./pages/Finance/Trips/TripDashboardPage'));
 const TripTransactionsPage = lazy(() => import('./pages/Finance/Trips/TripTransactionsPage'));
+const CollabTripsPage = lazy(() => import('./pages/Finance/Trips/CollabTripsPage'));
+const JoinTripPage = lazy(() => import('./pages/Finance/Trips/JoinTripPage'));
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, token, isLoading, _hasHydrated } = useAuthStore();
+  const location = useLocation();
   // Wait for Zustand to rehydrate from localStorage before making routing decisions
   if (!_hasHydrated || isLoading) return <LoadingScreen />;
-  if (!token || !user) return <Navigate to="/login" replace />;
-  if (!user.onboardingCompleted) return <Navigate to="/onboarding" replace />;
+  // An invite link opened while signed out (or before onboarding) resumes afterwards.
+  if (!token || !user) {
+    rememberReturnPath(location.pathname);
+    return <Navigate to="/login" replace />;
+  }
+  if (!user.onboardingCompleted) {
+    rememberReturnPath(location.pathname);
+    return <Navigate to="/onboarding" replace />;
+  }
   return <>{children}</>;
 }
 
@@ -51,7 +62,7 @@ function AuthRoute({ children }: { children: React.ReactNode }) {
   // Don't redirect until hydration is done — token/user may not be loaded yet
   if (!_hasHydrated) return <LoadingScreen />;
   if (token && user) {
-    return <Navigate to={user.onboardingCompleted ? '/dashboard' : '/onboarding'} replace />;
+    return <Navigate to={user.onboardingCompleted ? peekReturnPath('/dashboard') : '/onboarding'} replace />;
   }
   return <>{children}</>;
 }
@@ -127,6 +138,8 @@ function App() {
           <Route path="/finance/budget" element={<BudgetPage />} />
           <Route path="/finance/categories" element={<CategoriesPage />} />
           <Route path="/finance/trips" element={<TripListPage />} />
+          <Route path="/finance/trips/collab" element={<CollabTripsPage />} />
+          <Route path="/join/:code" element={<JoinTripPage />} />
           <Route path="/finance/trips/:tripId" element={<TripDashboardPage />} />
           <Route path="/finance/trips/:tripId/transactions" element={<TripTransactionsPage />} />
           <Route path="/finance/settings" element={<FinanceSettingsPage />} />
