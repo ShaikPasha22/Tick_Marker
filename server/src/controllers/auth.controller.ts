@@ -130,7 +130,9 @@ export const login = async (req: Request, res: Response, next: NextFunction): Pr
 export const getMe = async (req: Request & { userId?: string }, res: Response, next: NextFunction): Promise<void> => {
   try {
     const user = await User.findById(req.userId).select('-passwordHash -resetPasswordToken -resetPasswordExpires');
-    if (!user) throw createError('User not found', 404);
+    // A valid token for an account that no longer exists (deleted, or a reset local
+    // database) is a dead session: 401 makes the app sign out instead of half-working.
+    if (!user) throw createError('Your account was not found. Please sign in again.', 401);
     res.json({ user });
   } catch (error) {
     next(error);

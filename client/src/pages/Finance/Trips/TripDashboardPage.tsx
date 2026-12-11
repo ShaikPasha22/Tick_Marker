@@ -14,6 +14,7 @@ import { invalidateFinanceQueries } from '../../../api/finance';
 import AddTripExpenseModal from '../../../components/finance/trips/AddTripExpenseModal';
 import TripTransactionCard from '../../../components/finance/trips/TripTransactionCard';
 import TripMembersModal from '../../../components/finance/trips/TripMembersModal';
+import QueryError from '../../../components/ui/QueryError';
 import { useTripExpenses } from '../../../hooks/useTripExpenses';
 import type { TripExpense } from '../../../types';
 import toast from 'react-hot-toast';
@@ -38,11 +39,13 @@ export default function TripDashboardPage() {
   const [dateFilter, setDateFilter] = useState('');
   const [showMembers, setShowMembers] = useState(false);
 
-  const { data: dashboard, isLoading: isLoadingDashboard } = useQuery({
+  const { data: dashboard, isLoading: isLoadingDashboard, error: dashboardError, refetch: refetchDashboard, isFetching } = useQuery({
     queryKey: ['tripDashboard', tripId],
     queryFn: () => tripApi.getDashboard(tripId!),
     enabled: !!tripId,
-    refetchInterval: 30_000, // shared trips: totals include other people's new entries
+    // Shared trips: totals include other people's new entries. Stop when it errors.
+    refetchInterval: (query) => (query.state.status === 'error' ? false : 30_000),
+    meta: { showsOwnError: true },
   });
   // Role and head count, for the Members button.
   const { data: tripInfo } = useQuery({
@@ -101,7 +104,21 @@ export default function TripDashboardPage() {
     );
   }
 
-  if (!dashboard) return null;
+  if (!dashboard) {
+    const gone = (dashboardError as any)?.response?.status === 404;
+    return gone ? (
+      <div className="max-w-lg mx-auto py-10">
+        <div className="card p-8 text-center" role="alert" data-testid="trip-unavailable">
+          <p className="text-4xl mb-3">🧳</p>
+          <h2 className="text-lg font-bold text-surface-900 dark:text-surface-50">This trip isn't available</h2>
+          <p className="text-sm text-surface-500 mt-2">It may have been deleted, or you're no longer a member.</p>
+          <Link to="/finance/trips" className="btn-primary mt-5 inline-flex">Back to trips</Link>
+        </div>
+      </div>
+    ) : (
+      <QueryError onRetry={() => refetchDashboard()} isRetrying={isFetching} message="Couldn't load this trip. Check your connection and try again." />
+    );
+  }
 
   const { trip, summary, metrics } = dashboard;
   const isOverBudget = summary.totalSpent > trip.budget;

@@ -20,7 +20,13 @@ export const queryClient = new QueryClient({
   }),
   defaultOptions: {
     queries: {
-      retry: 1,
+      // Retry once for network blips and server errors. A 4xx answer (not found,
+      // not allowed, bad request) won't change on retry — except timeouts and rate limits.
+      retry: (failureCount, error: any) => {
+        const status = error?.response?.status;
+        if (status >= 400 && status < 500 && status !== 408 && status !== 429) return false;
+        return failureCount < 1;
+      },
       staleTime: 1000 * 60 * 5, // 5 minutes
       refetchOnWindowFocus: false, // Prevent refetch every time window regains focus
     },
