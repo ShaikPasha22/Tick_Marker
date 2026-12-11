@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, ArrowLeft, Check, Sparkles } from 'lucide-react';
@@ -58,6 +58,7 @@ export default function OnboardingPage() {
   const [step, setStep] = useState(0);
   const [selectedTemplates, setSelectedTemplates] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const createdHabits = useRef(new Set<string>()); // names created so far, for safe retries
 
   const toggleTemplate = (id: string) => {
     setSelectedTemplates((prev) =>
@@ -68,36 +69,43 @@ export default function OnboardingPage() {
   const finish = async () => {
     setIsLoading(true);
     try {
-      // Create selected template habits
+      // Create selected template habits — skipping any a previous, failed attempt
+      // already created, so retrying never makes duplicates.
       const selectedHabits = HABIT_TEMPLATES
         .filter((t) => selectedTemplates.includes(t.id))
         .flatMap((t) => t.habits);
 
       for (const habit of selectedHabits) {
+        if (createdHabits.current.has(habit.name)) continue;
         await habitsApi.create(habit as any);
+        createdHabits.current.add(habit.name);
       }
 
-      // Mark onboarding complete
-      await authApi.updateMe({ onboardingCompleted: true });
-      updateUser({ onboardingCompleted: true });
-
+      await completeOnboarding();
       toast.success('You\'re all set! Let\'s build some habits 🎉');
-      navigate('/dashboard', { replace: true });
     } catch {
-      toast.error('Something went wrong');
+      toast.error('Couldn\'t finish setup — check your connection and try again.');
     } finally {
       setIsLoading(false);
     }
   };
 
   const skip = async () => {
+    setIsLoading(true);
     try {
-      await authApi.updateMe({ onboardingCompleted: true });
-      updateUser({ onboardingCompleted: true });
-      navigate('/dashboard', { replace: true });
+      await completeOnboarding();
     } catch {
-      navigate('/dashboard', { replace: true });
+      // Navigating anyway would just bounce back here, since onboarding isn't marked done.
+      toast.error('Couldn\'t save — check your connection and try again.');
+    } finally {
+      setIsLoading(false);
     }
+  };
+
+  const completeOnboarding = async () => {
+    await authApi.updateMe({ onboardingCompleted: true });
+    updateUser({ onboardingCompleted: true });
+    navigate('/dashboard', { replace: true });
   };
 
   return (
@@ -150,7 +158,7 @@ export default function OnboardingPage() {
                   Get Started <ArrowRight size={18} />
                 </button>
                 <br />
-                <button onClick={skip} className="text-sm text-surface-400 hover:text-surface-600">
+                <button onClick={skip} disabled={isLoading} className="text-sm text-surface-400 hover:text-surface-600 disabled:opacity-50">
                   Skip and set up manually
                 </button>
               </motion.div>

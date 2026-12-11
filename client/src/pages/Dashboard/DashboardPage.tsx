@@ -9,6 +9,7 @@ import { useAuthStore } from '../../store/authStore';
 import { format } from 'date-fns';
 import type { DayHabitEntry } from '../../types';
 import FinancialSummaryWidget from '../../components/finance/FinancialSummaryWidget';
+import QueryError from '../../components/ui/QueryError';
 
 function StatCard({ icon: Icon, label, value, sub, color }: {
   icon: React.ElementType; label: string; value: string | number; sub?: string; color: string;
@@ -65,8 +66,9 @@ export default function DashboardPage() {
   const { user } = useAuthStore();
   const todayStr = format(new Date(), 'yyyy-MM-dd');
 
-  const { data: dashboard, isLoading: dashLoading } = useQuery({
+  const { data: dashboard, isLoading: dashLoading, isError: dashError, refetch: refetchDashboard, isFetching: dashFetching } = useQuery({
     queryKey: ['dashboard'],
+    meta: { showsOwnError: true },
     queryFn: analyticsApi.getDashboard,
     refetchOnWindowFocus: true,
     staleTime: 1000 * 60,
@@ -99,6 +101,11 @@ export default function DashboardPage() {
         <div className="skeleton h-48 rounded-2xl" />
       </div>
     );
+  }
+
+  // Without this the page would render all-zero stats, as if nothing was tracked.
+  if (dashError && !dashboard) {
+    return <QueryError onRetry={() => refetchDashboard()} isRetrying={dashFetching} message="Couldn't load your dashboard. Check your connection and try again." />;
   }
 
   const today = dashboard?.today;

@@ -147,7 +147,10 @@ export const updateMe = async (req: Request & { userId?: string }, res: Response
     ).select('-passwordHash -resetPasswordToken -resetPasswordExpires');
 
     if (!user) throw createError('User not found', 404);
-    res.json({ user });
+    // The token carries the timezone, so issue a fresh one: a timezone change then
+    // applies to the very next request instead of only after the next login.
+    const token = generateToken(user._id.toString(), user.timezone);
+    res.json({ user, token });
   } catch (error) {
     next(error);
   }

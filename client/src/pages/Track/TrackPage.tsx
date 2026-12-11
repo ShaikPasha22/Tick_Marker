@@ -10,6 +10,7 @@ import type { Habit, HabitCompletion, CompletionStatus, DayHabitEntry } from '..
 import WeekMatrix from './WeekMatrix';
 import MonthCalendar from './MonthCalendar';
 import YearHeatmap from './YearHeatmap';
+import QueryError from '../../components/ui/QueryError';
 
 type ViewMode = 'day' | 'week' | 'month' | 'year';
 
@@ -201,8 +202,9 @@ export default function TrackPage() {
   const queryClient = useQueryClient();
   const dateStr = format(currentDate, 'yyyy-MM-dd');
 
-  const { data: dayView, isLoading } = useQuery({
+  const { data: dayView, isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: ['completions', 'day', dateStr],
+    meta: { showsOwnError: true },
     queryFn: () => completionsApi.getDay(dateStr),
     enabled: viewMode === 'day',
   });
@@ -291,6 +293,8 @@ export default function TrackPage() {
             <div className="space-y-3">
               {[...Array(4)].map((_, i) => <div key={i} className="skeleton h-20 rounded-2xl" />)}
             </div>
+          ) : isError ? (
+            <QueryError onRetry={() => refetch()} isRetrying={isFetching} message="Couldn't load this day's habits. Check your connection and try again." />
           ) : dayView?.habits.length === 0 ? (
             <div className="text-center py-16 card">
               <p className="text-4xl mb-3">😴</p>

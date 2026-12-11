@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { motion } from 'framer-motion';
 import { User, Globe, Monitor, Download, Trash2, LogOut, Sun, Moon, AlertTriangle } from 'lucide-react';
@@ -16,7 +16,8 @@ const TIMEZONES = [
 ];
 
 export default function SettingsPage() {
-  const { user, updateUser, logout } = useAuthStore();
+  const { user, setAuth, logout } = useAuthStore();
+  const queryClient = useQueryClient();
   const { theme, setTheme } = useUIStore();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
@@ -31,8 +32,11 @@ export default function SettingsPage() {
 
   const { mutate: saveProfile } = useMutation({
     mutationFn: (data: any) => authApi.updateMe(data),
-    onSuccess: (updatedUser: any) => {
-      updateUser(updatedUser);
+    onSuccess: ({ user: updatedUser, token }) => {
+      const timezoneChanged = updatedUser.timezone !== user?.timezone;
+      setAuth(token, updatedUser);
+      // "Today", streaks and the dashboard depend on the timezone — reload them.
+      if (timezoneChanged) queryClient.invalidateQueries();
       toast.success('Profile saved!');
     },
     onError: () => toast.error('Failed to save'),

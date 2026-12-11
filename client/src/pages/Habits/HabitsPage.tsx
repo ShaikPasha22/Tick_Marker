@@ -8,6 +8,7 @@ import { habitsApi } from '../../api/habits';
 import { goalsApi } from '../../api/goals';
 import type { Habit } from '../../types';
 import HabitForm from './HabitForm';
+import QueryError from '../../components/ui/QueryError';
 
 function HabitCard({
   habit,
@@ -154,8 +155,9 @@ export default function HabitsPage() {
     }
   }, [searchParams]);
 
-  const { data: habits, isLoading } = useQuery({
+  const { data: habits, isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: ['habits', statusFilter],
+    meta: { showsOwnError: true },
     queryFn: () => habitsApi.getAll({ status: statusFilter === 'all' ? undefined : statusFilter }),
   });
 
@@ -190,7 +192,7 @@ export default function HabitsPage() {
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
           <h2 className="text-xl font-bold text-surface-900 dark:text-surface-50">My Habits</h2>
-          <p className="text-sm text-surface-400">{filtered.length} habit{filtered.length !== 1 ? 's' : ''}</p>
+          {habits && <p className="text-sm text-surface-400">{filtered.length} habit{filtered.length !== 1 ? 's' : ''}</p>}
         </div>
         <motion.button
           whileTap={{ scale: 0.97 }}
@@ -237,6 +239,8 @@ export default function HabitsPage() {
         <div className="space-y-3">
           {[...Array(5)].map((_, i) => <div key={i} className="skeleton h-20 rounded-2xl" />)}
         </div>
+      ) : isError ? (
+        <QueryError onRetry={() => refetch()} isRetrying={isFetching} message="Couldn't load your habits. Check your connection and try again." />
       ) : filtered.length === 0 ? (
         <div className="text-center py-16 card">
           <div className="text-5xl mb-4">🎯</div>

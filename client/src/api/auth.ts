@@ -10,8 +10,9 @@ export const authApi = {
 
   getMe: () => api.get<{ user: User }>('/auth/me').then((r) => r.data.user),
 
+  // Returns a fresh token too: it carries the timezone, so store it with setAuth.
   updateMe: (data: Partial<User>) =>
-    api.patch<{ user: User }>('/auth/me', data).then((r) => r.data.user),
+    api.patch<{ user: User; token: string }>('/auth/me', data).then((r) => r.data),
 
   forgotPassword: (email: string) =>
     api.post('/auth/forgot-password', { email }).then((r) => r.data),

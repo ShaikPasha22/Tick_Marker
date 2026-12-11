@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import QueryError from '../../components/ui/QueryError';
 import { financeDashboardApi, expensesApi, incomeApi, invalidateFinanceQueries } from '../../api/finance';
 import {
   useCurrency, useFinanceStore, getMonthRange, getWeekRange, getDefaultEntryDateInRange, type DateRange,
@@ -136,7 +137,8 @@ export default function FinanceDashboardPage() {
     : null;
   const rangeInvalid = period === 'custom' && (!customRange.from || !customRange.to || customRange.from > customRange.to);
 
-  const { data, isPlaceholderData } = useQuery({
+  const { data, isPlaceholderData, isError, refetch, isFetching } = useQuery({
+    meta: { showsOwnError: true },
     queryKey: range ? ['finance-dashboard', range.from, range.to] : ['finance-dashboard', 'all'],
     queryFn: () => financeDashboardApi.get(range ?? { all: true }),
     enabled: !rangeInvalid,
@@ -239,6 +241,8 @@ export default function FinanceDashboardPage() {
           <div className="card p-6 text-center text-sm text-surface-500">
             Choose a start date on or before the end date to see your figures.
           </div>
+        ) : isError ? (
+          <QueryError onRetry={() => refetch()} isRetrying={isFetching} message="Couldn't load your finances. Check your connection and try again." />
         ) : (
           <>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
