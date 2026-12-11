@@ -125,7 +125,7 @@ flowchart TB
 
 ```text
 tickmark/
-├── agent/                  # Python (FastAPI + LangChain) voice-assistant service — optional
+├── agent/                  # Old Python voice-assistant service — no longer used (see Voice assistant)
 ├── client/                 # React frontend workspace
 │   ├── src/
 │   │   ├── api/            # Axios instances and API call definitions
@@ -226,12 +226,20 @@ Key environment variables in `server/.env` (full list in `server/.env.example`):
 - `NODE_ENV`: Set to `production` when deployed.
 - `EMAIL_*`: SMTP settings for password-reset emails.
 
-Client (`client/.env.example`):
-- `VITE_AGENT_URL`: URL of the voice-assistant service. Unset in production → the assistant button is hidden.
+- `OPENROUTER_API_KEY`, `ASSISTANT_MODEL`: the AI behind the voice assistant (default `openai/gpt-4o-mini`).
+- `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID`: speech-to-text and the spoken replies.
 
-Agent (`agent/`, read from `server/.env` locally):
-- `OPENROUTER_API_KEY`: LLM key for the voice assistant.
-- `NODE_API_URL`: The server's `/api` base URL.
+The client needs no environment variables: it calls the server at `/api`.
+
+### Voice assistant
+
+The assistant runs inside the server (`/api/assistant`). The app records a command, `voice.service` transcribes it with ElevenLabs, `assistant.service` asks the AI model which app action to take (log a habit, create a habit, list today's habits, add an expense, summarise spending), runs it through the normal services, and the reply comes back as text plus ElevenLabs audio.
+
+- Without `OPENROUTER_API_KEY` the assistant is off and its button is hidden. Without `ELEVENLABS_API_KEY` it accepts typed commands only, and replies aren't spoken.
+- Replies follow three rules: "Done …" when a command was carried out, "Sorry, I didn't catch that. Could you please repeat?" when it wasn't understood, and one short question when a detail is missing.
+- Each user can send up to about 60 spoken commands an hour.
+- Only `voice.service.ts` talks to ElevenLabs, so switching providers (e.g. to Sarvam) means replacing that one file.
+- The old Python service in `agent/` is no longer used.
 
 ## Deployment
 

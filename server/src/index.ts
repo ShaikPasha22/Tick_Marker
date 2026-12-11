@@ -21,6 +21,7 @@ import exportRoutes from './routes/export.routes';
 import swotRoutes from './routes/swot.routes';
 import taskRoutes from './routes/task.routes';
 import targetRoutes from './routes/target.routes';
+import assistantRoutes from './routes/assistant.routes';
 
 const app = express();
 
@@ -86,6 +87,7 @@ app.use('/api/data', exportRoutes); // /api/data/export, /api/data/import
 app.use('/api/swot', swotRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/targets', targetRoutes);
+app.use('/api/assistant', assistantRoutes);
 
 // 404
 app.use(notFound);

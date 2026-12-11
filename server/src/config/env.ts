@@ -21,6 +21,15 @@ const envSchema = z.object({
   EMAIL_PASS: z.string().default(''),
   EMAIL_FROM: z.string().default('TickMark <noreply@tickmark.app>'),
   RESET_TOKEN_EXPIRY_MINS: z.string().default('60'),
+
+  // Voice assistant — optional. Without OPENROUTER_API_KEY the assistant is off;
+  // without ELEVENLABS_API_KEY it works by typing only (and replies aren't spoken).
+  OPENROUTER_API_KEY: z.string().default(''),
+  ASSISTANT_MODEL: z.string().default('openai/gpt-4o-mini'),
+  ELEVENLABS_API_KEY: z.string().default(''),
+  ELEVENLABS_VOICE_ID: z.string().default('JBFqnCBsd6RMkjVDRZzb'), // "George", usable on the free plan
+  ELEVENLABS_TTS_MODEL: z.string().default('eleven_flash_v2_5'),
+  ELEVENLABS_STT_MODEL: z.string().default('scribe_v2'),
 });
 
 const parsed = envSchema.safeParse(process.env);
