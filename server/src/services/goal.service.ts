@@ -63,6 +63,7 @@ export class GoalService {
 
   static async createTracker(userId: Id, goalId: Id, data: CreateTrackerInput) {
     const goal = await this.get(userId, goalId);
+    await this.keepManualProgress(goal._id);
     const habit = await Habit.create({ ...data, userId, goalId: goal._id, isGoalTracker: true });
     const updatedGoal = await Goal.findOneAndUpdate(
       { _id: goal._id, userId },
@@ -79,6 +80,7 @@ export class GoalService {
     if (!habit) throw createError('Habit not found', 404);
 
     const previousGoalId = habit.goalId;
+    if (!previousGoalId?.equals(goal._id)) await this.keepManualProgress(goal._id);
     habit.goalId = goal._id as Types.ObjectId;
     await habit.save();
     await Goal.updateOne({ _id: goal._id, userId }, { $addToSet: { trackerIds: habit._id } });
@@ -131,8 +133,9 @@ export class GoalService {
         status: { $in: ['completed', 'partial'] },
       }).select('value status');
 
-      // A completion counts its value when it has one, otherwise 1 if completed.
-      goal.currentValue = completions.reduce(
+      // A completion counts its value when it has one, otherwise 1 if completed —
+      // on top of any progress entered by hand before the trackers existed.
+      goal.currentValue = (goal.baseValue ?? 0) + completions.reduce(
         (sum, c) => sum + (c.value ?? (c.status === 'completed' ? 1 : 0)),
         0
       );
@@ -148,8 +151,22 @@ export class GoalService {
 
   // ─── Helpers ───────────────────────────────────────────────────────────────
 
+  /**
+   * Call before a goal gets a tracker. If it has none yet, its progress so far
+   * was entered by hand: keep it as the starting amount, so tracked progress
+   * adds to it instead of starting again from zero.
+   */
+  static async keepManualProgress(goalId: Id) {
+    const goal = await Goal.findById(goalId);
+    if (!goal) return;
+    const hasTrackers = await Habit.exists({ goalId: goal._id, userId: goal.userId, status: { $ne: 'archived' } });
+    if (!hasTrackers) await Goal.updateOne({ _id: goal._id }, { $set: { baseValue: goal.currentValue } });
+  }
+
   /** Create the goal's default daily check-in tracker and make it the goal's habitId. */
   private static async addDefaultTracker(goal: IGoal) {
+    await this.keepManualProgress(goal._id);
+    goal.baseValue = (await Goal.findById(goal._id).select('baseValue'))?.baseValue ?? goal.baseValue;
     const habit = await Habit.create({
       userId: goal.userId,
       name: `Goal: ${goal.title}`,

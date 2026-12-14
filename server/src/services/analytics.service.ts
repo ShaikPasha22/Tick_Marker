@@ -3,7 +3,7 @@ import { Types } from 'mongoose';
 import { Habit, IHabit } from '../models/Habit';
 import { HabitCompletion } from '../models/HabitCompletion';
 import { isHabitScheduledOn, toUTCMidnight } from './scheduling.service';
-import { calculateStreak } from './streak.service';
+import { getStreaksForHabits } from './streak.service';
 
 export interface DaySummary {
   date: string;
@@ -154,6 +154,7 @@ export async function getHabitAnalytics(
   }
 
   const results: HabitAnalytics[] = [];
+  const streaks = await getStreaksForHabits(habits, timezone); // one query for all habits
 
   for (const habit of habits) {
     const hId = habit._id.toString();
@@ -178,7 +179,7 @@ export async function getHabitAnalytics(
       else if (c.status === 'skipped') skipped++;
     }
 
-    const streak = await calculateStreak(habit, timezone);
+    const streak = streaks[hId];
 
     results.push({
       habitId: hId,

@@ -1,4 +1,4 @@
-import { subDays } from 'date-fns';
+import { Types } from 'mongoose';
 import { IHabit } from '../models/Habit';
 import { HabitCompletion } from '../models/HabitCompletion';
 import { isHabitScheduledOn, isInPausePeriod, toUTCMidnight, todayForTimezone } from './scheduling.service';
@@ -9,102 +9,82 @@ export interface StreakResult {
   lastCompletedDate?: Date;
 }
 
+const MAX_DAYS_BACK = 730; // streaks look back up to 2 years
+const DAY_MS = 86_400_000;
+
+/** date (YYYY-MM-DD) → completion status, for one habit. */
+type CompletionMap = Map<string, string>;
+
 /**
- * Calculate current and longest streak for a habit.
+ * Current and longest streak for one habit.
  *
  * Rules:
- * - Walk backwards from today.
- * - If the day is scheduled: must be 'completed' or 'skipped'. 'partial' counts if ≥ threshold (not implemented yet, treated as miss).
- * - If the day is paused: treated as skipped (no streak break).
- * - If the day is not scheduled: skip silently.
- * - First scheduled day with 'missed' or no record → streak broken.
+ * - Walk backwards from today (in the user's timezone).
+ * - A scheduled day counts if it is 'completed' or 'skipped'; 'partial', 'missed'
+ *   or no record breaks the streak — except today, which isn't over yet.
+ * - Paused and unscheduled days are ignored (they neither count nor break).
  */
-export async function calculateStreak(
-  habit: IHabit,
-  timezone: string = 'UTC'
-): Promise<StreakResult> {
-  const today = todayForTimezone(timezone);
-
-  // Fetch all completions for this habit, sorted desc
-  const completions = await HabitCompletion.find({ habitId: habit._id })
-    .sort({ date: -1 })
-    .lean();
-
-  // Build a map date-string → status
-  const completionMap = new Map<string, string>();
-  for (const c of completions) {
-    completionMap.set(c.date.toISOString().slice(0, 10), c.status);
-  }
-
-  let currentStreak = 0;
-  let longestStreak = 0;
-  let streakBroken = false;
-  let lastCompletedDate: Date | undefined;
-  let runningStreak = 0;
-
-  const habitStart = toUTCMidnight(habit.startDate);
-  const maxDaysBack = 730; // Look back up to 2 years
-
-  for (let i = 0; i <= maxDaysBack; i++) {
-    const date = toUTCMidnight(subDays(today, i));
-
-    if (date < habitStart) break;
-
-    // Check pause
-    if (isInPausePeriod(date, habit.pausePeriods)) {
-      // Paused days don't break or count toward streak
-      continue;
-    }
-
-    if (!isHabitScheduledOn(habit, date)) {
-      // Not scheduled — no effect on streak
-      continue;
-    }
-
-    const dateKey = date.toISOString().slice(0, 10);
-    const status = completionMap.get(dateKey);
-
-    const isSuccess = status === 'completed' || status === 'skipped';
-    const isMissed = !status || status === 'missed' || status === 'partial';
-
-    if (isSuccess) {
-      runningStreak++;
-      if (!streakBroken) {
-        currentStreak = runningStreak;
-        if (!lastCompletedDate && status === 'completed') {
-          lastCompletedDate = date;
-        }
-      }
-      if (runningStreak > longestStreak) {
-        longestStreak = runningStreak;
-      }
-    } else if (isMissed) {
-      // If this is today and not yet completed, don't break the streak
-      // (user still has time today)
-      if (i === 0) {
-        // Today is not yet complete — don't break streak, just don't count it
-        continue;
-      }
-      streakBroken = true;
-      runningStreak = 0;
-    }
-  }
-
-  return { current: currentStreak, longest: longestStreak, lastCompletedDate };
+export async function calculateStreak(habit: IHabit, timezone: string = 'UTC'): Promise<StreakResult> {
+  return (await getStreaksForHabits([habit], timezone))[String(habit._id)];
 }
 
 /**
- * Get streak data for multiple habits in one go.
+ * Streaks for many habits with ONE database query: only the last two years of
+ * completions (all a streak can use), grouped per habit in memory.
  */
-export async function getStreaksForHabits(
-  habits: IHabit[],
-  timezone: string
-): Promise<Record<string, StreakResult>> {
+export async function getStreaksForHabits(habits: IHabit[], timezone: string): Promise<Record<string, StreakResult>> {
+  const today = todayForTimezone(timezone);
+  const byHabit = await loadCompletions(habits.map((h) => h._id as Types.ObjectId), today);
   const results: Record<string, StreakResult> = {};
-  await Promise.all(
-    habits.map(async (h) => {
-      results[h._id.toString()] = await calculateStreak(h, timezone);
-    })
-  );
+  for (const habit of habits) {
+    results[String(habit._id)] = computeStreak(habit, today, byHabit.get(String(habit._id)) ?? new Map());
+  }
   return results;
+}
+
+async function loadCompletions(habitIds: Types.ObjectId[], today: Date): Promise<Map<string, CompletionMap>> {
+  const byHabit = new Map<string, CompletionMap>();
+  if (habitIds.length === 0) return byHabit;
+  const since = new Date(today.getTime() - MAX_DAYS_BACK * DAY_MS);
+  const rows = await HabitCompletion.find({ habitId: { $in: habitIds }, date: { $gte: since } })
+    .select('habitId date status')
+    .lean();
+  for (const c of rows) {
+    const key = String(c.habitId);
+    if (!byHabit.has(key)) byHabit.set(key, new Map());
+    byHabit.get(key)!.set(c.date.toISOString().slice(0, 10), c.status);
+  }
+  return byHabit;
+}
+
+function computeStreak(habit: IHabit, today: Date, completions: CompletionMap): StreakResult {
+  let current = 0;
+  let longest = 0;
+  let running = 0;
+  let broken = false;
+  let lastCompletedDate: Date | undefined;
+  const habitStart = toUTCMidnight(habit.startDate);
+
+  for (let i = 0; i <= MAX_DAYS_BACK; i++) {
+    const date = new Date(today.getTime() - i * DAY_MS); // UTC midnights, so plain arithmetic is exact
+    if (date < habitStart) break;
+    if (isInPausePeriod(date, habit.pausePeriods)) continue;
+    if (!isHabitScheduledOn(habit, date)) continue;
+
+    const status = completions.get(date.toISOString().slice(0, 10));
+    if (status === 'completed' || status === 'skipped') {
+      running++;
+      if (!broken) {
+        current = running;
+        if (!lastCompletedDate && status === 'completed') lastCompletedDate = date;
+      }
+      longest = Math.max(longest, running);
+    } else {
+      if (i === 0) continue; // today isn't over yet: don't break the streak
+      broken = true;
+      running = 0;
+    }
+  }
+
+  return { current, longest, lastCompletedDate };
 }

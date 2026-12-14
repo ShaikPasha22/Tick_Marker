@@ -47,11 +47,15 @@ export class HabitService {
 
   static async create(userId: Id, data: CreateHabitInput) {
     await this.assertOwnGoal(userId, data.goalId);
+    if (data.goalId) await GoalService.keepManualProgress(data.goalId);
     return Habit.create({ ...data, userId });
   }
 
   static async update(userId: Id, habitId: Id, data: UpdateHabitInput) {
     await this.assertOwnGoal(userId, data.goalId);
+    if (data.goalId && !(await Habit.exists({ _id: habitId, userId, goalId: data.goalId }))) {
+      await GoalService.keepManualProgress(data.goalId); // newly linked to this goal
+    }
     const habit = await Habit.findOneAndUpdate({ _id: habitId, userId }, data, {
       new: true,
       runValidators: true,

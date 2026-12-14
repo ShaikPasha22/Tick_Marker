@@ -11,6 +11,7 @@ export interface IGoal extends Document {
   description?: string;
   targetValue: number;
   currentValue: number;
+  baseValue: number; // progress entered by hand before trackers were added
   unit: string;
   deadline?: Date;
   status: GoalStatus;
@@ -28,6 +29,9 @@ const GoalSchema = new Schema<IGoal>(
     description: { type: String, trim: true },
     targetValue: { type: Number, required: true },
     currentValue: { type: Number, default: 0 },
+    // Hand-entered progress carried over when the first tracker is attached;
+    // tracked progress is baseValue + the trackers' completions.
+    baseValue: { type: Number, default: 0 },
     unit: { type: String, required: true },
     startDate: { type: Date, default: Date.now },
     deadline: { type: Date },
