@@ -10,7 +10,6 @@ import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer
 } from 'recharts';
 import { Link } from 'react-router-dom';
-import toast from 'react-hot-toast';
 import QueryError from '../../components/ui/QueryError';
 import { financeDashboardApi, expensesApi, incomeApi, invalidateFinanceQueries } from '../../api/finance';
 import {
@@ -26,6 +25,7 @@ import OverviewPeriodPicker from '../../components/finance/OverviewPeriodPicker'
 import UpcomingBills from '../../components/finance/UpcomingBills';
 import { describeBudgetAlert } from '../../components/finance/budgetAlertToast';
 import type { FinancialInsight, Expense, Income, DailySpendingItem } from '../../types';
+import { undoToast } from '../../components/ui/undoToast';
 
 const dayLabel = (d: string) => format(parseISO(d), 'd MMM yyyy');
 
@@ -167,17 +167,17 @@ export default function FinanceDashboardPage() {
 
   const deleteExpenseMutation = useMutation({
     mutationFn: expensesApi.delete,
-    onSuccess: () => {
+    onSuccess: (_res, id) => {
       invalidateFinanceQueries(queryClient);
-      toast.success('Expense deleted');
+      undoToast('Expense deleted', () => expensesApi.restore(id).then(() => invalidateFinanceQueries(queryClient)));
     },
   });
 
   const deleteIncomeMutation = useMutation({
     mutationFn: incomeApi.delete,
-    onSuccess: () => {
+    onSuccess: (_res, id) => {
       invalidateFinanceQueries(queryClient);
-      toast.success('Income deleted');
+      undoToast('Income deleted', () => incomeApi.restore(id).then(() => invalidateFinanceQueries(queryClient)));
     },
   });
 
@@ -552,13 +552,9 @@ export default function FinanceDashboardPage() {
                   }
                 }}
                 onDelete={() => {
-                  if (confirm('Delete this transaction?')) {
-                    if (tx.transactionType === 'expense') {
-                      deleteExpenseMutation.mutate(tx._id);
-                    } else {
-                      deleteIncomeMutation.mutate(tx._id);
-                    }
-                  }
+                  // No "are you sure?" — an Undo is offered afterwards.
+                  if (tx.transactionType === 'expense') deleteExpenseMutation.mutate(tx._id);
+                  else deleteIncomeMutation.mutate(tx._id);
                 }}
               />
             ))}

@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { expenseCategoriesApi } from '../../api/finance';
 import FinanceSubNav from '../../components/finance/FinanceSubNav';
 import type { ExpenseCategory } from '../../types';
+import { undoToast } from '../../components/ui/undoToast';
 
 const PRESET_COLORS = [
   '#ef4444', '#f97316', '#f59e0b', '#10b981', '#06b6d4',
@@ -191,9 +192,11 @@ export default function CategoriesPage() {
 
   const archiveMutation = useMutation({
     mutationFn: expenseCategoriesApi.archive,
-    onSuccess: () => {
+    onSuccess: (category) => {
       queryClient.invalidateQueries({ queryKey: ['expense-categories'] });
-      toast.success('Category archived');
+      undoToast(`"${category.name}" archived`, () =>
+        expenseCategoriesApi.restore(category._id).then(() => queryClient.invalidateQueries({ queryKey: ['expense-categories'] }))
+      );
     },
   });
 
@@ -295,17 +298,18 @@ export default function CategoriesPage() {
                         onClick={() => setEditCat(cat)}
                         className="p-1.5 rounded-lg hover:bg-surface-200 dark:hover:bg-surface-700 text-surface-500 hover:text-surface-700"
                         id={`edit-cat-${cat.name.toLowerCase().replace(/\s/g, '-')}`}
+                        aria-label={`Edit ${cat.name}`}
+                        title="Edit category"
                       >
                         <Edit3 size={13} />
                       </button>
                       {!cat.isDefault && (
                         <button
-                          onClick={() => {
-                            if (confirm(`Archive "${cat.name}"? Existing transactions won't be affected.`)) {
-                              archiveMutation.mutate(cat._id);
-                            }
-                          }}
+                          onClick={() => archiveMutation.mutate(cat._id)} // undo is offered afterwards
                           className="p-1.5 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-900/20 text-surface-400 hover:text-amber-500"
+                          aria-label={`Archive ${cat.name}`}
+                          title="Archive category"
+                          id={`archive-cat-${cat.name.toLowerCase().replace(/\s/g, '-')}`}
                         >
                           <Archive size={13} />
                         </button>

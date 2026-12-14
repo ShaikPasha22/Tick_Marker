@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { financeSettingsApi, paymentMethodsApi } from '../../api/finance';
 import { useCurrency, useFinanceStore } from '../../store/financeStore';
 import FinanceSubNav from '../../components/finance/FinanceSubNav';
+import { undoToast } from '../../components/ui/undoToast';
 
 export default function FinanceSettingsPage() {
   useCurrency();
@@ -66,7 +67,12 @@ export default function FinanceSettingsPage() {
 
   const deleteMethod = useMutation({
     mutationFn: paymentMethodsApi.delete,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['payment-methods'] }),
+    onSuccess: (_res, id) => {
+      queryClient.invalidateQueries({ queryKey: ['payment-methods'] });
+      undoToast('Payment method removed', () =>
+        paymentMethodsApi.restore(id).then(() => queryClient.invalidateQueries({ queryKey: ['payment-methods'] }))
+      );
+    },
   });
 
   const handleSave = () => {
@@ -291,7 +297,7 @@ export default function FinanceSettingsPage() {
               </span>
               <button
                 onClick={() => {
-                  if (confirm(`Remove "${pm.name}"?`)) deleteMethod.mutate(pm._id);
+                  deleteMethod.mutate(pm._id); // undo is offered afterwards
                 }}
                 className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 text-surface-400 hover:text-red-500 transition-opacity"
               >

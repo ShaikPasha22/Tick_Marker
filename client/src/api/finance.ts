@@ -114,6 +114,9 @@ export const expensesApi = {
   delete: (id: string) =>
     api.delete(`/finance/expenses/${id}`).then((r) => r.data),
 
+  /** Undo a delete. */
+  restore: (id: string) => api.post(`/finance/expenses/${id}/restore`).then((r) => r.data),
+
   createRefund: (id: string, data: { amount?: number; date?: string; description?: string }) =>
     api.post<{ refund: Expense }>(`/finance/expenses/${id}/refund`, data).then((r) => r.data.refund),
 };
@@ -133,6 +136,8 @@ export const incomeApi = {
     api.patch<{ income: Income }>(`/finance/income/${id}`, data).then((r) => r.data.income),
 
   delete: (id: string) => api.delete(`/finance/income/${id}`).then((r) => r.data),
+
+  restore: (id: string) => api.post(`/finance/income/${id}/restore`).then((r) => r.data),
 };
 
 // ─── Budget ───────────────────────────────────────────────────────────────────
@@ -163,6 +168,9 @@ export const expenseCategoriesApi = {
 
   archive: (id: string) =>
     api.delete<{ category: ExpenseCategory }>(`/finance/categories/${id}`).then((r) => r.data.category),
+
+  restore: (id: string) =>
+    api.post<{ category: ExpenseCategory }>(`/finance/categories/${id}/restore`).then((r) => r.data.category),
 };
 
 // ─── Tags ─────────────────────────────────────────────────────────────────────
@@ -216,6 +224,8 @@ export const paymentMethodsApi = {
   update: (id: string, data: Partial<PaymentMethod>) =>
     api.patch<{ method: PaymentMethod }>(`/finance/payment-methods/${id}`, data).then((r) => r.data.method),
   delete: (id: string) => api.delete(`/finance/payment-methods/${id}`).then((r) => r.data),
+
+  restore: (id: string) => api.post(`/finance/payment-methods/${id}/restore`).then((r) => r.data),
 };
 
 // ─── Export ───────────────────────────────────────────────────────────────────

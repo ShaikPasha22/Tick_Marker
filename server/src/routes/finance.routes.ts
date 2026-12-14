@@ -7,17 +7,17 @@ import {
   getDashboard, getSummary, getCategories, getDaily, getMonthly,
   getPaymentMethods, getInsights, getVelocity, getCalendar,
   // Expenses
-  getExpenses, createExpense, getExpense, updateExpense, deleteExpense, createRefund,
+  getExpenses, createExpense, getExpense, updateExpense, deleteExpense, restoreExpense, createRefund,
   // Income
-  getIncomes, createIncome, updateIncome, deleteIncome,
+  getIncomes, createIncome, updateIncome, deleteIncome, restoreIncome,
   // Budget
   getBudget, upsertBudget,
   // Categories
-  getExpenseCategories, createExpenseCategory, updateExpenseCategory, archiveCategory,
+  getExpenseCategories, createExpenseCategory, updateExpenseCategory, archiveCategory, restoreCategory,
   // Tags
   getTags, createTag, deleteTag,
   // Payment Methods
-  getPaymentMethodsList, createPaymentMethod, updatePaymentMethod, deletePaymentMethod,
+  getPaymentMethodsList, createPaymentMethod, updatePaymentMethod, deletePaymentMethod, restorePaymentMethod,
   // Export
   exportFinanceData,
 } from '../controllers/finance.controller';
@@ -50,12 +50,14 @@ router.get('/expenses/:id', getExpense);
 router.patch('/expenses/:id', updateExpense);
 router.delete('/expenses/:id', deleteExpense);
 router.post('/expenses/:id/refund', createRefund);
+router.post('/expenses/:id/restore', restoreExpense); // undo a delete
 
 // ─── Income ──────────────────────────────────────────────────────────────────
 router.get('/income', getIncomes);
 router.post('/income', createIncome);
 router.patch('/income/:id', updateIncome);
 router.delete('/income/:id', deleteIncome);
+router.post('/income/:id/restore', restoreIncome);
 
 // ─── Budget ──────────────────────────────────────────────────────────────────
 router.get('/budget', getBudget);
@@ -66,6 +68,7 @@ router.get('/categories', getExpenseCategories);
 router.post('/categories', createExpenseCategory);
 router.patch('/categories/:id', updateExpenseCategory);
 router.delete('/categories/:id', archiveCategory);
+router.post('/categories/:id/restore', restoreCategory);
 
 // ─── Tags ────────────────────────────────────────────────────────────────────
 router.get('/tags', getTags);
@@ -77,6 +80,7 @@ router.get('/payment-methods', getPaymentMethodsList);
 router.post('/payment-methods', createPaymentMethod);
 router.patch('/payment-methods/:id', updatePaymentMethod);
 router.delete('/payment-methods/:id', deletePaymentMethod);
+router.post('/payment-methods/:id/restore', restorePaymentMethod);
 
 // ─── Recurring bills & income ────────────────────────────────────────────────
 router.get('/recurring', getRecurring);

@@ -3,7 +3,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { format, getDaysInMonth, startOfMonth, getDay } from 'date-fns';
 import { ChevronLeft, ChevronRight, X, Plus, TrendingDown, TrendingUp } from 'lucide-react';
-import toast from 'react-hot-toast';
 import { financeCalendarApi, expensesApi, incomeApi, invalidateFinanceQueries } from '../../api/finance';
 import { useCurrency, useFinanceStore } from '../../store/financeStore';
 import FinanceSubNav from '../../components/finance/FinanceSubNav';
@@ -11,6 +10,7 @@ import TransactionCard from '../../components/finance/TransactionCard';
 import AddExpenseModal from '../../components/finance/AddExpenseModal';
 import AddIncomeModal from '../../components/finance/AddIncomeModal';
 import type { CalendarDay, Expense, Income } from '../../types';
+import { undoToast } from '../../components/ui/undoToast';
 
 const WEEKDAY_HEADERS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -103,9 +103,9 @@ export default function CalendarPage() {
 
   const deleteExpenseMutation = useMutation({
     mutationFn: expensesApi.delete,
-    onSuccess: () => {
+    onSuccess: (_res, id) => {
       invalidateFinanceQueries(queryClient);
-      toast.success('Expense deleted');
+      undoToast('Expense deleted', () => expensesApi.restore(id).then(() => invalidateFinanceQueries(queryClient)));
     },
   });
 
@@ -275,7 +275,7 @@ export default function CalendarPage() {
                     compact
                     onClick={() => setEditExpense(expense)}
                     onDelete={() => {
-                      if (confirm('Delete this expense?')) deleteExpenseMutation.mutate(expense._id);
+                      deleteExpenseMutation.mutate(expense._id); // undo is offered afterwards
                     }}
                   />
                 ))}

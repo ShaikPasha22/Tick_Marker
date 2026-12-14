@@ -3,7 +3,6 @@ import { format } from 'date-fns';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Filter, X, Plus, Download, ChevronLeft, ChevronRight } from 'lucide-react';
-import toast from 'react-hot-toast';
 
 import { expensesApi, incomeApi, expenseCategoriesApi, financeExportApi, invalidateFinanceQueries } from '../../api/finance';
 import { useCurrency, useFinanceStore, getMonthRange, getDefaultEntryDate } from '../../store/financeStore';
@@ -14,6 +13,7 @@ import TransactionCard from '../../components/finance/TransactionCard';
 import AddExpenseModal from '../../components/finance/AddExpenseModal';
 import AddIncomeModal from '../../components/finance/AddIncomeModal';
 import type { Expense, Income } from '../../types';
+import { undoToast } from '../../components/ui/undoToast';
 
 type ViewMode = 'all' | 'expenses' | 'income';
 
@@ -78,17 +78,17 @@ export default function TransactionsPage() {
 
   const deleteExpense = useMutation({
     mutationFn: expensesApi.delete,
-    onSuccess: () => {
+    onSuccess: (_res, id) => {
       invalidateFinanceQueries(queryClient);
-      toast.success('Expense deleted');
+      undoToast('Expense deleted', () => expensesApi.restore(id).then(() => invalidateFinanceQueries(queryClient)));
     },
   });
 
   const deleteIncome = useMutation({
     mutationFn: incomeApi.delete,
-    onSuccess: () => {
+    onSuccess: (_res, id) => {
       invalidateFinanceQueries(queryClient);
-      toast.success('Income deleted');
+      undoToast('Income deleted', () => incomeApi.restore(id).then(() => invalidateFinanceQueries(queryClient)));
     },
   });
 
@@ -252,7 +252,7 @@ export default function TransactionsPage() {
               type="income"
               onClick={() => setEditIncome(income)}
               onDelete={() => {
-                if (confirm('Delete this income record?')) deleteIncome.mutate(income._id);
+                deleteIncome.mutate(income._id); // undo is offered afterwards
               }}
             />
           ))}
@@ -265,7 +265,7 @@ export default function TransactionsPage() {
               type="expense"
               onClick={() => setEditExpense(expense)}
               onDelete={() => {
-                if (confirm('Delete this expense?')) deleteExpense.mutate(expense._id);
+                deleteExpense.mutate(expense._id); // undo is offered afterwards
               }}
             />
           ))}
