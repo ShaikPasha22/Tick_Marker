@@ -49,7 +49,7 @@ export default function BudgetPage() {
       invalidateFinanceQueries(queryClient);
       toast.success('Budget saved!');
     },
-    onError: () => toast.error('Failed to save budget'),
+    onError: (err: any) => toast.error(err?.response?.data?.message ?? 'Failed to save budget'),
   });
 
   const handleSave = () => {

@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 
 import { 
   ArrowLeft, Plus, MapPin, Calendar as CalendarIcon,
-  Wallet, PieChart, Users
+  Wallet, PieChart, Users, Pencil
 } from 'lucide-react';
 
 import { format } from 'date-fns';
@@ -14,6 +14,8 @@ import { invalidateFinanceQueries } from '../../../api/finance';
 import AddTripExpenseModal from '../../../components/finance/trips/AddTripExpenseModal';
 import TripTransactionCard from '../../../components/finance/trips/TripTransactionCard';
 import TripMembersModal from '../../../components/finance/trips/TripMembersModal';
+import AddTripModal from '../../../components/finance/trips/AddTripModal';
+import TripBudgetModal from '../../../components/finance/trips/TripBudgetModal';
 import QueryError from '../../../components/ui/QueryError';
 import { useTripExpenses } from '../../../hooks/useTripExpenses';
 import type { TripExpense } from '../../../types';
@@ -38,6 +40,8 @@ export default function TripDashboardPage() {
   const [expenseToEdit, setExpenseToEdit] = useState<TripExpense | null>(null);
   const [dateFilter, setDateFilter] = useState('');
   const [showMembers, setShowMembers] = useState(false);
+  const [showEditTrip, setShowEditTrip] = useState(false);
+  const [showBudget, setShowBudget] = useState(false);
 
   const { data: dashboard, isLoading: isLoadingDashboard, error: dashboardError, refetch: refetchDashboard, isFetching } = useQuery({
     queryKey: ['tripDashboard', tripId],
@@ -149,6 +153,11 @@ export default function TripDashboardPage() {
         </div>
         
         <div className="flex gap-2">
+          {role === 'owner' && (
+            <button className="btn-ghost" onClick={() => setShowEditTrip(true)} id="trip-edit-btn" aria-label="Edit trip" title="Edit name, dates and budget">
+              <Pencil size={16} /> <span className="hidden sm:inline">Edit</span>
+            </button>
+          )}
           <button className="btn-ghost" onClick={() => setShowMembers(true)} id="trip-members-btn" aria-label="Members">
             <Users size={16} /> <span className="hidden sm:inline">Members</span>
             <span className="text-xs font-bold text-indigo-500">{memberCount}</span>
@@ -167,10 +176,17 @@ export default function TripDashboardPage() {
         <div className="space-y-6">
           
           {/* Main Budget Hero */}
+          {/* Tap to see who contributed how much, and add top-ups */}
           <motion.div
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
-            className={`relative overflow-hidden rounded-2xl p-6 shadow-lg text-white ${
+            role="button"
+            tabIndex={0}
+            id="trip-budget-card"
+            aria-label="Budget and contributions"
+            onClick={() => setShowBudget(true)}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setShowBudget(true); } }}
+            className={`relative overflow-hidden rounded-2xl p-6 shadow-lg text-white cursor-pointer hover:brightness-105 focus-visible:outline focus-visible:outline-4 focus-visible:outline-emerald-300 ${
               trip.budget === 0 ? 'bg-surface-800' : isOverBudget ? 'bg-red-500' : 'bg-gradient-to-br from-emerald-500 to-teal-600'
             }`}
           >
@@ -205,9 +221,16 @@ export default function TripDashboardPage() {
                   </div>
                 </div>
               ) : (
-                <p className="text-sm text-white/80 mt-4">No budget set. Set a budget to track progress.</p>
+                <p className="text-sm text-white/80 mt-4">No budget yet — tap to add who's putting money in.</p>
               )}
             </div>
+            {trip.budget > 0 && (
+              <p className="relative text-xs text-white/85 mt-3" data-testid="budget-hint">
+                {(summary.contributionCount ?? 0) > 0
+                  ? `From ${summary.contributionCount} contribution${summary.contributionCount === 1 ? '' : 's'} · tap for details`
+                  : "Tap to add who's putting money in"}
+              </p>
+            )}
             {/* Decorative blobs */}
             <div className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-white/10" />
             <div className="absolute -right-4 -bottom-8 w-24 h-24 rounded-full bg-white/10" />
@@ -385,6 +408,12 @@ export default function TripDashboardPage() {
           </div>
         </div>
       </div>
+
+      {showBudget && dashboard && (
+        <TripBudgetModal tripId={tripId!} dashboard={dashboard} onClose={() => setShowBudget(false)} />
+      )}
+
+      <AddTripModal isOpen={showEditTrip} onClose={() => setShowEditTrip(false)} trip={tripInfo?.trip} />
 
       {showMembers && (
         <TripMembersModal tripId={tripId!} tripName={trip.name} onClose={() => setShowMembers(false)} />

@@ -30,6 +30,11 @@ router.delete('/:tripId/invite-link', trip.disableInviteLink);
 router.post('/:tripId/invites', trip.inviteByEmail);
 router.delete('/:tripId/invites/:inviteId', trip.cancelInvite);
 
+// Contributions to the pooled budget — anyone adds; people change their own, the owner any
+router.post('/:tripId/contributions', trip.addContribution);
+router.patch('/:tripId/contributions/:contributionId', trip.updateContribution);
+router.delete('/:tripId/contributions/:contributionId', trip.deleteContribution);
+
 // People and categories — any member can add
 router.get('/:tripId/participants', trip.listParticipants);
 router.post('/:tripId/participants', trip.addParticipant);

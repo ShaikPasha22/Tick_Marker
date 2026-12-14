@@ -1,4 +1,5 @@
 import { TripExpense } from '../models/TripExpense';
+import { TripParticipant } from '../models/TripParticipant';
 import { TripService, presentParticipant } from './trip.service';
 
 export class TripAnalyticsService {
@@ -76,6 +77,19 @@ export class TripAnalyticsService {
     
     const projectedFinalCost = totalSpent + (averageDaily * daysRemaining);
 
+    // Per person: money put into the pool vs money paid for trip expenses.
+    const people = (await TripParticipant.find({ tripId: trip._id }).populate('userId', 'name').lean())
+      .map((p) => {
+        const id = String(p._id);
+        const view = presentParticipant(p, userId);
+        const contributed = trip.contributions.filter((c) => String(c.participantId) === id).reduce((s, c) => s + c.amount, 0);
+        const paid = expenses.filter((e: any) => String(e.paidBy?._id ?? e.paidBy) === id).reduce((s, e) => s + e.amount, 0);
+        return { participantId: id, name: view.name, isMe: view.isMe, contributed, paid };
+      })
+      .filter((p) => p.contributed > 0 || p.paid > 0)
+      .sort((a, b) => b.contributed - a.contributed || b.paid - a.paid);
+    const totalContributed = trip.contributions.reduce((s, c) => s + c.amount, 0);
+
     return {
       trip: {
         name: trip.name,
@@ -92,6 +106,8 @@ export class TripAnalyticsService {
         budgetUsedPercentage,
         paidByMe,
         paidByOthers,
+        totalContributed,
+        contributionCount: trip.contributions.length,
       },
       metrics: {
         totalDays,
@@ -103,6 +119,7 @@ export class TripAnalyticsService {
       },
       categories,
       participants,
+      people,
     };
   }
 }

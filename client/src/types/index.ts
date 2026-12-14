@@ -513,6 +513,28 @@ export interface Trip {
   role?: TripRole;
   ownerName?: string; // set on trips shared with the viewer
   memberCount?: number;
+  /** Money put into the trip's pool, newest first. While there are any, budget is their total. */
+  contributions?: TripContributionView[];
+}
+
+export interface TripContributionView {
+  _id: string;
+  amount: number;
+  date: string;
+  note?: string;
+  participant: { _id: string; name: string; isMe: boolean };
+  addedBy: { _id: string; name: string; isMe: boolean };
+  canEdit: boolean;
+}
+
+/** Who gives money: an existing trip person, "me", or a new name. */
+export interface ContributionInput {
+  participantId?: string;
+  self?: boolean;
+  name?: string;
+  amount: number;
+  date?: string;
+  note?: string;
 }
 
 export type TripRole = 'owner' | 'member';
@@ -602,6 +624,8 @@ export interface TripAnalyticsSummary {
     budgetUsedPercentage: number;
     paidByMe: number;
     paidByOthers: number;
+    totalContributed?: number;
+    contributionCount?: number;
   };
   metrics: {
     totalDays: number;
@@ -622,6 +646,8 @@ export interface TripAnalyticsSummary {
     amount: number;
     isMe: boolean;
   }[];
+  /** Per person: money put into the pool vs money paid for trip expenses. */
+  people?: { participantId: string; name: string; isMe: boolean; contributed: number; paid: number }[];
 }
 
 // ============ SWOT & Task ============

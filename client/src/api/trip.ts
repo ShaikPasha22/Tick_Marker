@@ -1,12 +1,15 @@
 import api from './axios';
 import type {
   Trip, TripParticipant, TripCategory, TripExpense, TripAnalyticsSummary,
-  TripMembersResponse, TripJoinPreview, TripInviteView,
+  TripMembersResponse, TripJoinPreview, TripInviteView, ContributionInput,
 } from '../types';
+
+/** What the New Trip / Edit trip form sends: trip fields plus optional starting contributions. */
+export type TripFormData = Omit<Partial<Trip>, 'contributions'> & { contributions?: ContributionInput[] };
 
 export const tripApi = {
   // Trips — "mine" = trips I own, "shared" = trips shared with me (Collab)
-  createTrip: async (data: Partial<Trip>): Promise<{ trip: Trip }> =>
+  createTrip: async (data: TripFormData): Promise<{ trip: Trip }> =>
     (await api.post('/trips', data)).data,
   listTrips: async (status?: string, scope: 'mine' | 'shared' = 'mine'): Promise<{ trips: Trip[] }> =>
     (await api.get('/trips', { params: { status, scope } })).data,
@@ -44,6 +47,14 @@ export const tripApi = {
   deleteExpense: async ({ tripId, expenseId }: { tripId: string; expenseId: string }): Promise<void> => {
     await api.delete(`/trips/${tripId}/expenses/${expenseId}`);
   },
+
+  // ─── Contributions (the pooled budget); each returns the updated trip ───────
+  addContribution: async ({ tripId, data }: { tripId: string; data: ContributionInput }): Promise<{ trip: Trip }> =>
+    (await api.post(`/trips/${tripId}/contributions`, data)).data,
+  updateContribution: async ({ tripId, contributionId, data }: { tripId: string; contributionId: string; data: Partial<ContributionInput> }): Promise<{ trip: Trip }> =>
+    (await api.patch(`/trips/${tripId}/contributions/${contributionId}`, data)).data,
+  deleteContribution: async ({ tripId, contributionId }: { tripId: string; contributionId: string }): Promise<{ trip: Trip }> =>
+    (await api.delete(`/trips/${tripId}/contributions/${contributionId}`)).data,
 
   // ─── Sharing ───────────────────────────────────────────────────────────────
   members: async (tripId: string): Promise<TripMembersResponse> =>

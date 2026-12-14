@@ -99,8 +99,9 @@ export default function AddTripExpenseModal({ isOpen, onClose, tripId, editData 
       toast.success(editData ? 'Expense updated' : 'Expense added');
       onClose();
     },
-    onError: () => {
-      toast.error(editData ? 'Failed to update expense' : 'Failed to add expense');
+    // Show the server's reason (e.g. "amount: Amount must be more than 0"), not just "failed".
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message ?? (editData ? 'Failed to update expense' : 'Failed to add expense'));
     }
   });
 
@@ -113,7 +114,7 @@ export default function AddTripExpenseModal({ isOpen, onClose, tripId, editData 
       setNewParticipantName('');
       toast.success(`${name} added to trip`);
     },
-    onError: () => toast.error('Failed to add participant')
+    onError: (err: any) => toast.error(err?.response?.data?.message ?? 'Failed to add participant')
   });
 
   const { mutate: addCategory, isPending: isAddingCategory } = useMutation({
@@ -126,7 +127,7 @@ export default function AddTripExpenseModal({ isOpen, onClose, tripId, editData 
       setNewCategoryIcon('📌');
       toast.success(`${res.category.name} category added`);
     },
-    onError: () => toast.error('Failed to add category')
+    onError: (err: any) => toast.error(err?.response?.data?.message ?? 'Failed to add category')
   });
 
   const handleSubmit = (e: React.FormEvent) => {

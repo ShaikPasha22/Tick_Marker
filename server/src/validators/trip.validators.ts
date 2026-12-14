@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { objectId, requiredNumber, optionalNumber } from '../utils/validate';
+import { objectId, requiredNumber, optionalNumber, optionalDate } from '../utils/validate';
 
 // ─── Trips ───────────────────────────────────────────────────────────────────
 
@@ -16,7 +16,25 @@ const tripFields = z.object({
   notes: z.string().optional(),
 });
 
-export const createTripSchema = tripFields.refine((t) => t.endDate >= t.startDate, {
+// Money put into the trip's pool. A person is either an existing "Paid by" person
+// (participantId), "me" (self), or a new name.
+const positiveAmount = requiredNumber.refine((n) => n > 0, 'Amount must be more than 0');
+const contributor = { participantId: objectId.optional(), self: z.boolean().optional(), name: z.string().trim().max(60).optional() };
+const hasWho = (c: { participantId?: string; self?: boolean; name?: string }) => !!(c.participantId || c.self || c.name);
+
+export const contributionSchema = z
+  .object({ ...contributor, amount: positiveAmount, date: optionalDate, note: z.string().trim().max(200).optional() })
+  .refine(hasWho, { message: 'Choose who contributed', path: ['participantId'] });
+export const updateContributionSchema = z.object({
+  participantId: objectId.optional(),
+  amount: positiveAmount.optional(),
+  date: optionalDate,
+  note: z.string().trim().max(200).optional(),
+});
+
+export const createTripSchema = tripFields.extend({
+  contributions: z.array(contributionSchema).max(30).optional(),
+}).refine((t) => t.endDate >= t.startDate, {
   message: 'End date must be on or after the start date',
   path: ['endDate'],
 });
@@ -77,6 +95,8 @@ export const joinTripSchema = z.object({
 });
 
 export type CreateTripInput = z.infer<typeof createTripSchema>;
+export type ContributionInput = z.infer<typeof contributionSchema>;
+export type UpdateContributionInput = z.infer<typeof updateContributionSchema>;
 export type UpdateTripInput = z.infer<typeof updateTripSchema>;
 export type TripCategoryInput = z.infer<typeof tripCategorySchema>;
 export type CreateTripExpenseInput = z.infer<typeof createTripExpenseSchema>;

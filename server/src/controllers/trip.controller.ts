@@ -15,6 +15,8 @@ import {
   listTripExpensesQuery,
   emailInviteSchema,
   joinTripSchema,
+  contributionSchema,
+  updateContributionSchema,
 } from '../validators/trip.validators';
 
 // ─── Trips ───────────────────────────────────────────────────────────────────
@@ -46,6 +48,22 @@ export const deleteTrip = asyncHandler(async (req, res) => {
 
 export const getDashboard = asyncHandler(async (req, res) => {
   res.json(await TripAnalyticsService.getDashboard(req.userId!, req.params.tripId));
+});
+
+// ─── Contributions (the pooled budget) ───────────────────────────────────────
+
+export const addContribution = asyncHandler(async (req, res) => {
+  const trip = await TripService.addContribution(req.userId!, req.params.tripId, parse(contributionSchema, req.body));
+  res.status(201).json({ trip });
+});
+
+export const updateContribution = asyncHandler(async (req, res) => {
+  const data = parse(updateContributionSchema, req.body);
+  res.json({ trip: await TripService.updateContribution(req.userId!, req.params.tripId, req.params.contributionId, data) });
+});
+
+export const deleteContribution = asyncHandler(async (req, res) => {
+  res.json({ trip: await TripService.deleteContribution(req.userId!, req.params.tripId, req.params.contributionId) });
 });
 
 // ─── People and categories ───────────────────────────────────────────────────
