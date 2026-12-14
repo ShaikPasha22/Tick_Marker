@@ -125,7 +125,6 @@ flowchart TB
 
 ```text
 tickmark/
-├── agent/                  # Old Python voice-assistant service — no longer used (see Voice assistant)
 ├── client/                 # React frontend workspace
 │   ├── src/
 │   │   ├── api/            # Axios instances and API call definitions
@@ -239,7 +238,6 @@ The assistant runs inside the server (`/api/assistant`). The app records a comma
 - Replies follow three rules: "Done …" when a command was carried out, "Sorry, I didn't catch that. Could you please repeat?" when it wasn't understood, and one short question when a detail is missing.
 - Each user can send up to about 60 spoken commands an hour.
 - Only `voice.service.ts` talks to ElevenLabs, so switching providers (e.g. to Sarvam) means replacing that one file.
-- The old Python service in `agent/` is no longer used.
 
 ## Deployment
 
@@ -267,9 +265,11 @@ A trip's owner can share it from **Members** on the trip page: an invite link (a
 
 Server: `trip.service` (access: owner or member, else 404), `trip-expense.service`, `trip-collab.service` (links, invites, members); models `TripMember` and `TripInvite`.
 
+For diagrams of the whole system — request flow, the voice agent, the API map and every database collection — see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ## Server Code Conventions
 
-Each feature has one file per layer. The habits feature is the reference example (`habit.routes` → `habit.controller` → `habit.validators` → `habit.service` → `Habit` model). Converted so far: habits, goals, trips, assistant. The rest are being moved one at a time.
+Each feature has one file per layer. The habits feature is the reference example (`habit.routes` → `habit.controller` → `habit.validators` → `habit.service` → `Habit` model). Converted so far: habits, goals, trips, finance, assistant. The rest are being moved one at a time.
 
 | Layer | Folder | Responsibility |
 |-------|--------|----------------|
